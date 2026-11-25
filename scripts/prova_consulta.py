@@ -179,7 +179,8 @@ def millor_proper(app, lat, lon, radi_m, terrat=False):
 
 def exacte(app, lat, lon):
     """Fraccio de C1-C4 amb alguna part del Sol lliure (D91) amb el raig exacte cada minut, des dels mateixos ulls
-    i sobre la mateixa superficie que el mapa."""
+    i sobre la mateixa superficie que el mapa (D102: amb la vegetacio nomes si es dibuixa; si no, el raster dels ulls,
+    que te els edificis i el terra)."""
     import rasterio
     from dades import alcaries, visibilitat as vis
     from dades.model_eclipsi import ModelEclipsi
@@ -189,7 +190,8 @@ def exacte(app, lat, lon):
     cx, cy = alcaries.centre_cel(x, y)
     cel = f'cel_{cx:.0f}_{cy:.0f}'
     sup, ulls_c = alcaries.cami_superficie(cel, 'superficie'), alcaries.cami_superficie(cel, 'ulls')
-    relleu = Relleu([sup, app.mapes._mdt_5m((cx - 1500, cy - 1500, cx + 1500, cy + 1500)), app.peninsula.cami])
+    obstacles = sup if app.mapes.amb_vegetacio() else ulls_c
+    relleu = Relleu([obstacles, app.mapes._mdt_5m((cx - 1500, cy - 1500, cx + 1500, cy + 1500)), app.peninsula.cami])
     with rasterio.open(ulls_c) as f:
         c_, f_ = ~f.transform * (x, y)
         h0 = float(f.read(1)[int(f_), int(c_)])

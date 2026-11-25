@@ -1129,19 +1129,23 @@
   Detall i mesures al pla (O4). <span class="progres-objectiu"></span></p>
 
 <details class="sub" id="o4-1">
-<summary><span class="cap"><span class="titol">O4.1 · Quatre mapes amb bandes de color (Toon Shading aplicat)</span></span>
-  <span class="frase">Ocultació per la Lluna, temps observable, Sol tapat pel relleu i ombra de la Lluna.</span></summary>
+<summary><span class="cap"><span class="titol">O4.1 · Tres mapes amb bandes de color (Toon Shading aplicat)</span></span>
+  <span class="frase">Ocultació per la Lluna, temps observable i ombres Toon Shading.</span></summary>
 <div class="cos">
-  <p><strong>Què es vol.</strong> Quatre mapes que no es confonguin: l'<dfn>ocultació</dfn> (part del Sol tapada
+  <p><strong>Què es vol.</strong> Tres mapes que no es confonguin: l'<dfn>ocultació</dfn> (part del Sol tapada
     per la Lluna), el <dfn>temps observable</dfn> (part de l'eclipsi amb alguna part del Sol lliure d'obstacles; la
-    totalitat compta com a observable), el <dfn>Sol tapat pel relleu</dfn> en un instant i l'<dfn>ombra de la
-    Lluna</dfn> (on és ara i per on passa). «Visible» vol dir només «no tapat pels obstacles calculats»: no hi ha
+    totalitat compta com a observable), les <dfn>ombres Toon Shading</dfn> (les ombres del relleu i dels
+    edificis ara, d'un sol vermell; substitueix el mapa «Sol tapat pel relleu», 24/11/2026, D98). El mapa «Ombra de la Lluna» es va retirar el 24/11/2026
+    (D101): mostrava el mateix que l'ocultació. «Visible» vol dir només «no tapat pels obstacles calculats»: no hi ha
     meteorologia.</p>
   <p><strong>Teoria.</strong> El <em>Toon Shading</em> agafa una magnitud contínua de la il·luminació
     (<code>dot(N, L)</code>), la parteix en uns quants nivells i pinta cada nivell d'un color pla, amb contorns
     entre regions. Aquí fem el mateix amb <em>dades</em>: minuts, percentatges i classes, amb llindars que tenen
     significat. La diferència important: al Toon Shading els llindars són estètics i el valor es perd; aquí el valor
-    es conserva a la textura (la consulta d'un punt el mostra) i només en canvia la representació. Les vores entre
+    es conserva a la textura (la consulta d'un punt el mostra) i només en canvia la representació. El mapa
+    <em>Ombres Toon Shading</em> és el cas clàssic: la llum directa del Sol (ombra del shadow mapping, <code>dot(N, L)</code>
+    i Sol sobre l'horitzó, sense la Lluna) es discretitza en dues classes, llum i ombra, i l'ombra es pinta de vermell
+    al fragment shader (<code>ombra_toon</code> a <code>mapes.glsl</code>), en directe a cada fotograma. Les vores entre
     bandes són isolínies d'un píxel d'amplada a qualsevol zoom (<code>fwidth</code>).</p>
   <figure class="costat"><img src="img/o4_ocultacio_peninsula.jpg" alt="Ocultació al màxim sobre la península" loading="lazy">
     <figcaption>Ocultació al màxim (2026): bandes fines per sobre del 90 %, la totalitat a part i isolínies cada 1 % (<code>scripts/captura_mapes.py</code>).</figcaption></figure>
@@ -1150,14 +1154,15 @@
   <p><strong>Implementació.</strong> <code>basecode/mapes.py</code> (una sola taula de llindars i colors per al shader
     i la llegenda) i <code>basecode/shaders/mapes.glsl</code>. El color es pinta després de la llum i de la boira,
     amb un ombrejat fix del relleu: a la totalitat el mateix valor es veu del mateix color. Paleta del temps
-    observable seqüencial (de blau fosc a groc), sense morat: el morat és de l'ocultació.</p>
+    observable en 5 classes (0–30, 30–50, 50–70, 70–90 i 90–100 %, D99), seqüencial de gris fosc (pitjor) a taronja
+    clar (millor), amb passos de color iguals a l'espai OKLab (D97, 24/11/2026; abans 9 classes de blau fosc a groc), sense morat: el morat és de l'ocultació.</p>
   <div class="fitxa">
     <p class="rotul">Criteris</p>
     <ul class="criteris">
       <li data-estat="fet">Llindars fixos (ocultació: de 10 en 10 % i 90–95, 95–99, 99–&lt;100 %, totalitat a part; temps observable: 0, &lt;20 ... ≥95 %): no depenen de l'escala ni de l'eclipsi.</li>
       <li data-estat="fet">«Sense dades» (sense color), «sense eclipsi» (gris) i el valor 0 (color de l'escala) es distingeixen.</li>
       <li data-estat="fet">El color es llegeix igual amb la llum de l'eclipsi: es pinta després de la llum (comprovat amb la lectura de píxels: el color de la banda × l'ombrejat fix de 0,8–1,0).</li>
-      <li data-estat="pendent">L'equip llegeix els quatre mapes amb les llegendes i la barra del temps sense confondre'ls.</li>
+      <li data-estat="pendent">L'equip llegeix els tres mapes amb les llegendes i la barra del temps sense confondre'ls.</li>
     </ul>
   </div>
 </div></details>

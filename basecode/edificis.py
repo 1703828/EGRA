@@ -175,6 +175,9 @@ class Edificis:
         rs = math.asin(RADI_SOL_KM / np.linalg.norm(s))
         rl = math.asin(RADI_LLUNA_KM / np.linalg.norm(l))
         visible = 1.0 - area_tapada(angle_entre(s, l), rs, rl)
+        mapes = getattr(app, 'mapes', None)
+        if mapes is not None and mapes.llum_sense_lluna():
+            visible = 1.0           # mapa Ombres Toon Shading: la llum sense l'eclipsi (D98)
         llum_sol = visible * suau(-0.0175, 0.0175, elev)
         dia = suau(-0.105, 0.07, elev)
         return llum_sol, max(0.03, dia * (0.04 + 0.96 * visible ** 0.4))

@@ -40,6 +40,7 @@ import moderngl as mgl
 import numpy as np
 from pyproj import Transformer
 
+from .mapes import COLOR_OMBRA_TOON
 from .programes import carregar_programa
 from dades import alcaries, atmosfera, geodesia
 from dades.feines import Feina, FeinaProces
@@ -370,6 +371,9 @@ class Vegetacio:
         self.soroll.use(UNITAT_SOROLL)
         sp['tex_soroll'].value = UNITAT_SOROLL
         sp['mida_soroll'].value = MIDA_SOROLL_M
+        # mapa Ombres Toon Shading (basecode/mapes.py, D98)
+        sp['ombres_toon'].value = getattr(app, 'mapes', None) is not None and app.mapes.quin == 'ombres'
+        sp['color_ombra_toon'].value = COLOR_OMBRA_TOON
         for v in self.cel_les.values():
             if v['vao'] is None:
                 continue
@@ -381,6 +385,8 @@ class Vegetacio:
             elev = float(np.dot(amunt, sd))
             visible = 1.0 - area_tapada(angle_entre(s, l), math.asin(RADI_SOL_KM / np.linalg.norm(s)),
                                         math.asin(RADI_LLUNA_KM / np.linalg.norm(l)))
+            if app.mapes.llum_sense_lluna():
+                visible = 1.0       # mapa Ombres Toon Shading: la llum sense l'eclipsi (D98)
             sp['origen_rel'].write(glm.vec3(*(o - cam.posicio)))
             sp['est'].write(glm.vec3(*est))
             sp['nord'].write(glm.vec3(*nord))

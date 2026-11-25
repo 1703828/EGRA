@@ -28,8 +28,7 @@ SORTIDA = os.path.join(ARREL, 'captures', 'mapes')
 UAB = (41.5009, 2.1055)
 ESCALES = [('peninsula', 40.0, -3.7, 1300.0, 0.0, -89.0), ('valles_40km', 41.30, 2.10, 40.0, 10.0, -60.0),
            ('uab_500m', UAB[0] - 0.006, UAB[1], 0.5, 0.0, -40.0)]
-MAPES = [('ocultacio', 'maxim'), ('ocultacio', 'ara'), ('durada', 'tot'), ('durada', 'central'), ('relleu', 'ara'),
-         ('relleu', 'maxim'), ('ombra', 'ara')]
+MAPES = [('ocultacio', 'maxim'), ('ocultacio', 'ara'), ('durada', 'tot'), ('durada', 'central'), ('ombres', 'ara')]
 
 
 def main():

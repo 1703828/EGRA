@@ -198,6 +198,8 @@ void main() {
     float d = texture(tex_costa, uv).r;          // km a la costa (mar > 0, terra < 0)
     vec3 sol = normalize(sun_dir);
     float llum_sol_aqui = llum_sol, llum_cel_aqui = llum_cel;
+    float sobre_horitzo = 1.0;      // el Sol es sobre l'horitzo astronomic aqui (sense la Lluna): per a les ombres toon
+    float directa = 1.0;            // llum directa del Sol que arriba aqui sense la Lluna (ombres toon, mapes.glsl)
     vec3 color_sol = vec3(1.0), color_amb = vec3(1.0), boira = color_cel;   // mode pla: llum blanca
     if (globus) {
         // el mar i les zones sense dades (Portugal, Franca) no es dibuixen: es veu el globus
@@ -208,8 +210,10 @@ void main() {
         // llum del Sol i del cel en aquest punt: segons l'altura del Sol aqui i la part que en tapa la Lluna
         sol = normalize(sol_rel - pos_mon);
         float elev = dot(normalize(amunt), sol);                       // sinus de l'elevacio del Sol
-        float visible = 1.0 - tapat_des_de(pos_mon);
-        llum_sol_aqui = visible * smoothstep(-0.0175, 0.0175, elev);   // entre -1 i +1 graus
+        // (mapa Ombres Toon Shading, mapes.glsl: la llum sense l'eclipsi, perque la zona il·luminada no quedi negra)
+        float visible = mapa == 3 ? 1.0 : 1.0 - tapat_des_de(pos_mon);
+        sobre_horitzo = smoothstep(-0.0175, 0.0175, elev);              // entre -1 i +1 graus
+        llum_sol_aqui = visible * sobre_horitzo;
         float dia = smoothstep(-0.105, 0.07, elev);                    // crepuscle: de -6 a +4 graus
         llum_cel_aqui = max(0.03, dia * (0.04 + 0.96 * pow(visible, 0.4)));
 #ifdef PROFUNDITAT_LOG
@@ -259,6 +263,8 @@ void main() {
 #ifdef PROFUNDITAT_LOG
         relleu = factor_ombra(pos_mon, normal, sol);
 #endif
+        // ombres toon: ombra del relleu i dels edificis, cara d'esquena al Sol o Sol sota l'horitzo (la Lluna no hi compta)
+        directa = relleu * step(0.0, dot(normal, sol)) * sobre_horitzo;
         vec3 base = rampa(height);
 #ifdef PROFUNDITAT_LOG
         if (usar_orto) {
@@ -316,9 +322,13 @@ void main() {
     // mapa de l'eclipsi (nomes a terra): despres de la llum i de la boira, perque el color es llegeixi igual de dia,
     // a la totalitat i de lluny (mapes.glsl)
     if (mapa != 0 && !es_faldilla && d <= 0.0) {
-        vec4 mv = color_mapa(tapat, d_tapat, amunt);
         float ombrejat = 0.80 + 0.20 * max(dot(n_mapa, llum_mapa), 0.0);
-        color = mix(color, mv.rgb * ombrejat, mv.a);
+        if (mapa == 3) {
+            color = ombra_toon(color, directa, ombrejat);     // Ombres Toon Shading: nomes canvien les ombres
+        } else {
+            vec4 mv = color_mapa(tapat, d_tapat, amunt);
+            color = mix(color, mv.rgb * ombrejat, mv.a);
+        }
     }
 #endif
     fragColor = vec4(color, 1.0);

@@ -2,23 +2,29 @@
 Mapes de l'eclipsi sobre el terreny (objectius O3 i O4 del pla): quins hi ha, d'on surten les dades a cada escala,
 com es preparen mentre s'explora i com els llegeix el shader del terreny (basecode/shaders/mapes.glsl).
 
-Els quatre mapes (definicions a PLA_DE_TREBALL.md, O4.1; llegendes fixes, D96):
+Els tres mapes (definicions a PLA_DE_TREBALL.md, O4.1; llegendes fixes, D96):
   ocultacio  part del Sol tapada per la Lluna. "Al maxim": de la graella de circumstancies (2 km, interpolada:
              varia molt a poc a poc). "Ara": la calcula el shader per a cada punt (tapat_des_de), com l'ombra de la
              Lluna. No te detall d'edificis i no depen de la camera: no cal preparar res en moure's.
   durada     temps observable (D91): fraccio de C1-C4 amb alguna part del Sol lliure d'obstacles; o la de la fase
              central. Resum de tot l'eclipsi: no canvia amb la barra del temps.
-  relleu     el relleu (i els obstacles mesurats) deixen el Sol sencer, en part o gens a l'instant de la barra; o les
-             classes al maxim (com la capa del CNIG).
-  ombra      on es l'ombra de la Lluna ara (fase central) i les corbes de la penombra; i el recorregut de la fase
-             central (limits i durada), de la graella de circumstancies.
+  ombres     Ombres Toon Shading (D98): l'escena es la mateixa que sense mapa, pero les ombres del relleu i dels
+             edificis (shadow mapping, basecode/ombres_relleu.py) i les cares d'esquena al Sol es pinten d'un sol
+             vermell, sense gradacio (Toon Shading: la llum directa es discretitza en dues classes, llum i ombra).
+             No fa servir cap dada precalculada: canvia de forma en directe amb l'hora. (Substitueix el mapa "Sol tapat
+             pel relleu", 24/11/2026.)
+El mapa "Ombra de la Lluna" es va retirar el 24/11/2026 (D101): mostrava el mateix que l'ocultacio.
 
-Nivells de dades dels mapes durada i relleu (dades/visibilitat.py, el mateix calcul a totes les escales; nomes canvia
+Nivells de dades del mapa durada (dades/visibilitat.py, el mateix calcul a totes les escales; nomes canvia
 el model del terreny). El shader fa servir, a cada punt, el mes detallat que hi ha a la GPU:
   N0  la peninsula, MDT de 200 m (un sol fitxer; scripts/preparar_visibilitat.py).
   N2  cel·les de 3 x 3 km del relleu de 5 m (zones fetes a ma o llocs de la quadricula).
-  N3  peces d'1 x 1 km de la superficie dels obstacles mesurats (terra + alcaria LiDAR: edificis i vegetacio, 2 m o
-      2,5 m; dades/alcaries.py), amb l'horitzo cada 0,25 graus (D95: conserva les interrupcions curtes).
+  N3  peces d'1 x 1 km de la superficie dels obstacles mesurats (terra + alcaria LiDAR, 2 m o 2,5 m; dades/alcaries.py),
+      amb l'horitzo cada 0,25 graus (D95: conserva les interrupcions curtes). Dues variants segons el que es dibuixa
+      (D102): amb la vegetacio (raster 'superficie': edificis, arbres i altres objectes) si la casella "Vegetacio i
+      objectes" es activa, i nomes amb els edificis (raster 'ulls': la coberta dins dels contorns del Catastro, el terra
+      a la resta) si no ho es. La clau de la peca porta la variant ('_veg'); en canviar la casella, les peces de l'altra
+      variant surten de la GPU.
   N1  blocs de 24 x 24 km del relleu de 25 m (dades/blocs25.py): l'escala d'una comarca.
 Quin nivell cal surt de la mida d'un pixel de la pantalla sobre el terra (petjada de la vista, amb la camera
 inclinada o no): una graella de raigs des de la camera. Les peces es preparen en segon pla (llegir: un fil; calcular:
@@ -32,9 +38,9 @@ es el nivell, el rectangle i l'eclipsi. El temps (la barra) nomes canvia el que 
 Textures: per nivell, una textura array (GL_TEXTURE_2D_ARRAY, OpenGL 3.0, dins del 3.3 core) amb una capa per peca i
 dada, RGBA de 16 bits sense filtre (NEAREST: son classes i temps, no es poden barrejar):
   capa 0     obs, obs_central, marge + 32768, n_iv[0] + 16 n_iv[1]
-  capa 1..K  interval i: (inici, final) amb alguna part del Sol lliure i (inici, final) amb el Sol sencer (s des de
-             l'inici de les efemerides). Nomes amb el mapa "relleu ara". K_GPU intervals per nivell; si n'hi ha mes,
-             els ultims s'ajunten a l'ultim (el temps observable de la capa 0 es exacte).
+Els intervals de temps (inici i final amb alguna part del Sol lliure i amb el Sol sencer) es queden a la CPU per a la
+consulta d'un punt (K_CONSULTA per nivell; si n'hi ha mes, els ultims s'ajunten a l'ultim). Abans es pujaven a la GPU
+per al mapa "Sol tapat pel relleu, ara", retirat el 24/11/2026.
 """
 import math
 import os
@@ -58,9 +64,10 @@ UNITATS = (10, 11, 13, 14)
 UNITAT_GRAELLA = 15
 NIVELLS = (0, 1, 2, 3)
 NOM_NIVELL = {0: 'relleu 200 m', 1: 'relleu 25 m', 2: 'relleu 5 m', 3: 'obstacles mesurats'}
+SUFIX_VEGETACIO = '_veg'   # clau d'una peca N3 calculada amb la vegetacio (D102)
 CAPACITAT = {0: 1, 1: 4, 2: 9, 3: 16}     # peces a la GPU per nivell
 MIDA_PX = {1: (960, 960), 2: (600, 600), 3: (512, 512)}   # mida de la capa (N0: la del MDT de la peninsula)
-K_GPU = {0: 1, 1: 2, 2: 2, 3: 2}          # intervals a la GPU (relleu ara); la mesura de la F42 ho justifica
+K_CONSULTA = {0: 1, 1: 2, 2: 2, 3: 2}     # intervals per peca per a la consulta d'un punt (mesura de la F42)
 PAS_N2_M, PAS_N3_M = 3000.0, 1000.0
 PAS_AZIMUT_N3 = 0.25                       # D95 (scripts/validar_temps_visibilitat.py)
 # mida maxima del pixel de la pantalla sobre el terra (m) per a cada nivell: per sota d'aixo, cal el nivell
@@ -72,11 +79,10 @@ MAX_LECTURES = 2
 # ------------------------------------------------------------ llegendes (D96): els llindars i els colors son fixos
 # (no depenen de l'escala ni de l'eclipsi); el shader i el panell els llegeixen d'aqui.
 MAPES = [('cap', 'Cap'), ('ocultacio', 'Ocultacio (Lluna)'), ('durada', 'Temps observable'),
-         ('relleu', 'Sol tapat pel relleu'), ('ombra', 'Ombra de la Lluna')]
+         ('ombres', 'Ombres Toon Shading')]
 MODES = {'ocultacio': [('maxim', 'Al maxim'), ('ara', 'Ara')],
          'durada': [('tot', 'Tot l\'eclipsi'), ('central', 'Fase central')],
-         'relleu': [('ara', 'Ara'), ('maxim', 'Al maxim')],
-         'ombra': [('ara', 'Ara i recorregut')]}
+         'ombres': [('ara', 'Ara')]}
 # ocultacio: classes < 10 %, 10-20 ... 80-90 %, 90-95, 95-99, 99-<100 %; la fase central, a part
 OCULT_LLINDARS = [0.10, 0.20, 0.30, 0.40, 0.50, 0.60, 0.70, 0.80, 0.90, 0.95, 0.99]
 OCULT_COLORS = [(1.00, 0.97, 0.72), (1.00, 0.90, 0.42), (1.00, 0.79, 0.27), (0.99, 0.66, 0.21), (0.97, 0.53, 0.20),
@@ -86,23 +92,22 @@ COLOR_TOTALITAT = (0.10, 0.00, 0.20)
 COLOR_ANULARITAT = (0.10, 0.80, 0.80)
 OCULT_TEXTOS = ['< 10 %'] + [f'{a * 100:.0f} - {b * 100:.0f} %' for a, b in zip(OCULT_LLINDARS[:-1], OCULT_LLINDARS[1:])] \
     + ['99 - <100 %']
-# temps observable: paleta seqüencial ordenada (de blau fosc a groc, sense morat: el morat es de l'ocultacio)
-DURADA_LLINDARS = [0.20, 0.40, 0.60, 0.70, 0.80, 0.90, 0.95]
-DURADA_COLORS = [(0.00, 0.13, 0.30), (0.07, 0.22, 0.43), (0.24, 0.30, 0.43), (0.37, 0.38, 0.44), (0.49, 0.48, 0.47),
-                 (0.61, 0.58, 0.46), (0.75, 0.69, 0.41), (0.88, 0.80, 0.33), (1.00, 0.92, 0.27)]
-DURADA_TEXTOS = ['0 % (gens)', '< 20 %', '20 - 40 %', '40 - 60 %', '60 - 70 %', '70 - 80 %', '80 - 90 %', '90 - 95 %',
-                 '>= 95 %']
+# temps observable: 5 classes (D99, equip, 24/11/2026: amb 9 el mapa costava de llegir), de gris fosc (pitjor: on
+# l'ombra tapa el Sol, mes fosc) a taronja clar (millor) (D97). El 0 % va dins de la primera classe. Colors sobre una
+# recta a l'espai OKLab (lluminositat 0,30 -> 0,86, croma 0 -> 0,15, to 60 graus): ~0,14 a OKLab entre classes veines
+DURADA_LLINDARS = [0.30, 0.50, 0.70, 0.90]
+DURADA_COLORS = [(0.18, 0.18, 0.18), (0.39, 0.31, 0.24), (0.61, 0.44, 0.30), (0.85, 0.58, 0.35), (1.00, 0.72, 0.39)]
+DURADA_TEXTOS = ['0 - 30 %', '30 - 50 %', '50 - 70 %', '70 - 90 %', '90 - 100 %']
 CENTRAL_LLINDARS = [0.25, 0.50, 0.75]          # + 0 i 100 % com a classes propies
-CENTRAL_COLORS = [DURADA_COLORS[0], DURADA_COLORS[2], DURADA_COLORS[4], DURADA_COLORS[6], DURADA_COLORS[7],
-                  DURADA_COLORS[8]]
+# la mateixa recta, amb l'ultim pas (75 - <100 % -> 100 %) mes llarg: tota la fase central ha de destacar
+# (OKLab: ~0,10 entre les altres classes i 0,15 a l'ultim)
+CENTRAL_COLORS = [(0.18, 0.18, 0.18), (0.32, 0.26, 0.22), (0.46, 0.35, 0.26), (0.62, 0.44, 0.30), (0.78, 0.54, 0.33),
+                  (1.00, 0.72, 0.39)]
 CENTRAL_TEXTOS = ['0 % (gens)', '< 25 %', '25 - 50 %', '50 - 75 %', '75 - <100 %', '100 % (tota)']
 COLOR_FORA_CENTRAL = (0.60, 0.60, 0.60)
-# relleu: sense morat; de clar (Sol lliure) a fosc (tapat)
-RELLEU_COLORS = [(0.20, 0.22, 0.28), (0.76, 0.30, 0.12), (0.95, 0.62, 0.20), (0.98, 0.94, 0.62)]
-RELLEU_TEXTOS_MAXIM = ['Tapat', 'Menys de mig Sol', 'Mes de mig Sol', 'Sencer']
-RELLEU_TEXTOS_ARA = ['Tapat pel relleu o obstacles', 'En part', None, 'Sencer']
-COLOR_POSTA = (0.48, 0.50, 0.56)
-COLOR_LIMITS_CENTRAL = (0.55, 0.95, 1.00)
+# Ombres Toon Shading (D98): un sol color, pintat despres de la llum (es llegeix igual a la totalitat, quan l'escena
+# es fosca)
+COLOR_OMBRA_TOON = (0.86, 0.09, 0.07)
 COLOR_SENSE_ECLIPSI = (0.70, 0.70, 0.70)
 
 
@@ -173,7 +178,7 @@ def _marcar_edificis(capa0, cami_sup, r):
     """Marca a la capa 0 els pixels dins dels edificis (raster 'edifici' de la cel·la, dades/alcaries.py)."""
     import rasterio
     from rasterio.windows import from_bounds
-    cami = cami_sup.replace('_superficie_', '_edifici_')
+    cami = cami_sup.replace('_superficie_', '_edifici_').replace('_ulls_', '_edifici_')
     if not os.path.exists(cami):
         return
     tr = rasterio.Affine(*r['transform'])
@@ -219,7 +224,6 @@ class Mapes:
         self.esperant = set()     # peces que un altre proces esta calculant (es llegiran quan acabi)
         self.ultima = -1e9
         self.textures = {}        # nivell -> (textura array, capes per peca)
-        self.amb_intervals = False   # capes dels intervals a la GPU (nomes per al mapa del relleu ara)
         buida = np.zeros((1, 1, 4), 'u2')
         self.buida = self.ctx.texture_array((1, 1, 1), 4, buida.tobytes(), dtype='nu2')
         # (un sampler2D no pot llegir d'una textura array: si no, el dibuix dona GL_INVALID_OPERATION)
@@ -233,34 +237,31 @@ class Mapes:
     # ------------------------------------------------------------ que es mostra
 
     def mostrar(self, quin, mode=None):
-        """quin: None o 'cap' (cap mapa), 'ocultacio', 'durada', 'relleu', 'ombra'."""
+        """quin: None o 'cap' (cap mapa), 'ocultacio', 'durada', 'ombres'."""
         self.quin = None if quin in (None, 'cap') else quin
         if mode is not None and self.quin:
             self.mode[self.quin] = mode
-        self._capes_segons_mode()
 
     def posar_mode(self, mode):
         if self.quin:
             self.mode[self.quin] = mode
-            self._capes_segons_mode()
 
     def mode_actual(self):
         return self.mode.get(self.quin) if self.quin else None
 
-    def amb_nivells(self):
-        """Si el mapa actiu fa servir les dades per nivells (durada i relleu)."""
-        return self.quin in ('durada', 'relleu')
+    def llum_sense_lluna(self):
+        """Mapa Ombres Toon Shading (D98): l'escena s'il·lumina com si no hi hagues eclipsi (la Lluna no enfosqueix
+        res), perque a prop de la totalitat la zona il·luminada no quedi negra i mes fosca que les ombres."""
+        return self.quin == 'ombres'
 
-    def _capes_segons_mode(self):
-        """Capes per peca a la GPU: 1 (resum) o 1 + K_GPU (amb els intervals, per al mapa del relleu ara)."""
-        cal = self.quin == 'relleu' and self.mode['relleu'] == 'ara'
-        if cal != self.amb_intervals:
-            self.amb_intervals = cal
-            for nivell in list(self.textures):
-                self.textures.pop(nivell)[0].release()
-            for p in self.peces.values():
-                p.slot = None
-                self._pujar(p)
+    def amb_vegetacio(self):
+        """Variant dels obstacles del nivell N3 (D102): amb la vegetacio nomes si es dibuixa (el mapa diu el que es veu)."""
+        veg = getattr(self.app, 'vegetacio', None)
+        return veg is not None and veg.actiu
+
+    def amb_nivells(self):
+        """Si el mapa actiu fa servir les dades per nivells (el temps observable)."""
+        return self.quin == 'durada'
 
     def ocupat(self):
         return bool(self.feines) or self.feina_graella is not None
@@ -272,13 +273,17 @@ class Mapes:
         clau_ecl = eclipsis.actiu()
         # els calculs d'un altre eclipsi (s'ha canviat) o amb el mapa tret ja no calen: s'aturen (cada un ocupa tots
         # els nuclis; el de la peninsula, desenes de minuts)
+        veg = self.amb_vegetacio()
         for (t, k), f in self.feines.items():
-            if t == 'calcular' and (k[2] != clau_ecl or not self.amb_nivells()) and hasattr(f, 'cancel'):
+            if t != 'calcular' or not hasattr(f, 'cancel'):
+                continue
+            altra_variant = k[0] == 3 and k[1].endswith(SUFIX_VEGETACIO) != veg      # (k: nivell, clau, eclipsi)
+            if k[2] != clau_ecl or not self.amb_nivells() or altra_variant:
                 f.cancel()
         self._recollir(clau_ecl)
         if self.quin is None:
             return
-        if self.quin in ('ocultacio', 'ombra'):
+        if self.quin == 'ocultacio':
             self._graella(clau_ecl)
             return
         ara = time.time()
@@ -293,8 +298,8 @@ class Mapes:
         for k, p in self.peces.items():
             if k in vistes:
                 p.us = ara
-        # les peces d'un altre eclipsi ja no serveixen
-        for k in [k for k in self.peces if k[2] != clau_ecl]:
+        # les peces d'un altre eclipsi, o de l'altra variant dels obstacles (vegetacio, D102), ja no serveixen
+        for k in [k for k in self.peces if k[2] != clau_ecl or (k[0] == 3 and k[1].endswith(SUFIX_VEGETACIO) != veg)]:
             self._treure(k)
 
     # ------------------------------------------------------------ petjada de la vista
@@ -364,6 +369,8 @@ class Mapes:
                         cx, cy = alcaries.centre_cel(x, y)
                         x0, y0 = cx - pas / 2, cy - pas / 2
                     clau = f'n{nivell}_{x0:.0f}_{y0:.0f}'
+                    if nivell == 3 and self.amb_vegetacio():
+                        clau += SUFIX_VEGETACIO
                     if clau not in volgudes[nivell] or volgudes[nivell][clau][0] > m:
                         volgudes[nivell][clau] = (m, (x0, y0, x0 + pas, y0 + pas))
         # ordre de preparacio: la peninsula (es veu sempre), despres les cel·les de 5 m (rapides: ~15 s), els blocs de
@@ -424,11 +431,14 @@ class Mapes:
             if not os.path.exists(sup) or not os.path.exists(alcaries.cami_superficie(cel, 'edifici')):
                 self._preparar_sup((cx, cy), cel, mdt)
                 return
-            cami, lluny, ulls, r, pas = sup, [mdt, pen], alcaries.cami_superficie(cel, 'ulls'), rect, PAS_AZIMUT_N3
+            ulls = alcaries.cami_superficie(cel, 'ulls')
+            # amb la vegetacio: la superficie sencera; sense: el raster dels ulls (edificis i terra) com a obstacles
+            cami = sup if clau.endswith(SUFIX_VEGETACIO) else ulls
+            lluny, r, pas = [mdt, pen], rect, PAS_AZIMUT_N3
         if visibilitat.vigent(cami, eclipsi, r, pas):
             if sum(1 for t, _ in self.feines if t == 'llegir') < MAX_LECTURES:
                 # en un fil: visibilitat.llegir_npz descomprimeix d'un sol cop (sense, la peninsula tardava 108 s)
-                self.feines[('llegir', k)] = Feina(k, _llegir_peca, nivell, clau, cami, eclipsi, r, pas, K_GPU[nivell],
+                self.feines[('llegir', k)] = Feina(k, _llegir_peca, nivell, clau, cami, eclipsi, r, pas, K_CONSULTA[nivell],
                                                    descripcio=f'llegir el mapa {clau}')
             return
         # calcular: d'un en un (cada calcul fa servir tots els nuclis), i el de la peninsula nomes si no n'hi ha cap
@@ -494,6 +504,8 @@ class Mapes:
         nivell, clau, eclipsi = k
         self.radi_sol, self.inici = r['radi_sol'], r['inici']
         desc = NOM_NIVELL[nivell] + (f' ({r["res"]:g} m)' if nivell else '')
+        if nivell == 3:
+            desc += ', amb vegetacio' if clau.endswith(SUFIX_VEGETACIO) else ', nomes edificis'
         tr = r['transform']
         files, cols = r['dades']['capa0'].shape[:2]
         rect = (tr[2], tr[5] + tr[4] * files, tr[2] + tr[0] * cols, tr[5])
@@ -511,14 +523,12 @@ class Mapes:
             p.slot = None
 
     def _textura(self, nivell, w, h):
-        capes = 1 + (K_GPU[nivell] if self.amb_intervals else 0)
         t = self.textures.get(nivell)
         if t is None:
-            n = CAPACITAT[nivell] * capes
-            tex = self.ctx.texture_array((w, h, n), 4, None, dtype='nu2')
+            tex = self.ctx.texture_array((w, h, CAPACITAT[nivell]), 4, None, dtype='nu2')
             tex.filter = (mgl.NEAREST, mgl.NEAREST)
             tex.repeat_x = tex.repeat_y = False
-            t = self.textures[nivell] = (tex, capes, (w, h))
+            t = self.textures[nivell] = (tex, 1, (w, h))
         return t
 
     def _pujar(self, p):
@@ -528,12 +538,11 @@ class Mapes:
         if cols > w or files > h:
             print(f'AVIS: la peca {p.clau} ({cols} x {files}) no cap a la textura ({w} x {h})')
             return
-        tex, capes, _ = self._textura(p.nivell, w, h)
+        tex, _, _ = self._textura(p.nivell, w, h)
         ocupats = {q.slot for q in self.peces.values() if q.nivell == p.nivell and q.slot is not None and q is not p}
         p.slot = next(s for s in range(CAPACITAT[p.nivell]) if s not in ocupats)
-        dades = [p.dades['capa0']] + p.dades['intervals'][:capes - 1]
-        for i, d in enumerate(dades):
-            tex.write(d.tobytes(), viewport=(0, 0, p.slot * capes + i, cols, files, 1))
+        # nomes la capa resum (els intervals queden a la CPU per a la consulta)
+        tex.write(p.dades['capa0'].tobytes(), viewport=(0, 0, p.slot, cols, files, 1))
 
     # ------------------------------------------------------------ mapes de la Lluna (graella de circumstancies)
 
@@ -586,7 +595,6 @@ class Mapes:
         a, (ox, oy) = edificis._a_utm, edificis._origen_utm
         sp['a_utm'].write(np.ascontiguousarray(a.T, 'f4').tobytes())     # mat3 de GLSL: per columnes
         sp['cam_menys_origen'].write(glm.vec3(*(self.app.camera.posicio - edificis.origen_ecef)))
-        sp['sol_rel'].write(glm.vec3(*(self.app.sol_ecef - self.app.camera.posicio)))
         s, l = self.app.sol_ecef - edificis.origen_ecef, self.app.lluna_ecef - edificis.origen_ecef
         from dades.model_eclipsi import area_tapada, angle_entre
         from dades.efemerides import RADI_SOL_KM, RADI_LLUNA_KM
@@ -594,15 +602,15 @@ class Mapes:
             angle_entre(s, l)
         sp['tapat_aqui'].value = float(area_tapada(d, rs, rl))
         sp['central_aqui'].value = bool(d < abs(rl - rs))
-        mostrar = self.terrats and self.quin in ('durada', 'relleu')
+        mostrar = self.terrats and self.quin == 'durada'
         self._aplicar(sp, lambda x, y: (x - ox, oy - y), (3,) if mostrar else (), True)
-        if not mostrar:
+        if not mostrar and self.quin != 'ombres':     # les ombres toon tambe es pinten als edificis
             sp['mapa'].value = 0
 
     def _aplicar(self, sp, coords, nivells, cobertes):
         if 'mapa' not in sp:
             return
-        codi = {None: 0, 'ocultacio': 1, 'durada': 2, 'relleu': 3, 'ombra': 4}[self.quin]
+        codi = {None: 0, 'ocultacio': 1, 'durada': 2, 'ombres': 3}[self.quin]
         sp['mapa'].value = codi
         sp['mapa_cobertes'].value = cobertes
         # cada sampler ha de tenir sempre una textura del seu tipus a la seva unitat (si dos samplers de tipus
@@ -620,8 +628,6 @@ class Mapes:
         app = self.app
         ecl = eclipsis.ECLIPSIS[eclipsis.actiu()]
         sp['mapa_anular'].value = ecl['tipus'] == 'anular'
-        sp['hora_s'].value = (app.hora - self.inici) * 3600.0 if self.inici else 0.0
-        sp['radi_sol_graus'].value = self.radi_sol or 0.266
         # graella de circumstancies
         if self.tex_graella is not None:
             tr = self.graella['transform']
@@ -659,7 +665,6 @@ class Mapes:
         if 'mapa_terrat_terra' in sp:
             sp['mapa_terrat_terra'].write(np.array(terra, 'i4').tobytes())
         sp['mapa_n'].write(np.array(n_per_nivell, 'i4').tobytes())
-        sp['mapa_k'].write(np.array([K_GPU[n] if self.amb_intervals else 0 for n in NIVELLS], 'i4').tobytes())
 
     def _edificis_dibuixats(self, p):
         """Si els edificis en 3D que es dibuixen ara cobreixen la peca p (N3). Nomes es dibuixen els de la zona activa
@@ -691,9 +696,7 @@ class Mapes:
         sp['central_llindars'].write(np.array(CENTRAL_LLINDARS, 'f4').tobytes())
         sp['central_colors'].write(np.array(CENTRAL_COLORS, 'f4').tobytes())
         sp['color_fora_central'].value = COLOR_FORA_CENTRAL
-        sp['relleu_colors'].write(np.array(RELLEU_COLORS, 'f4').tobytes())
-        sp['color_posta'].value = COLOR_POSTA
-        sp['color_limits_central'].value = COLOR_LIMITS_CENTRAL
+        sp['color_ombra_toon'].value = COLOR_OMBRA_TOON
         sp['color_sense_eclipsi'].value = COLOR_SENSE_ECLIPSI
         sp['frac_escala'].value = float(visibilitat.FRAC)
 
@@ -735,7 +738,8 @@ class Mapes:
         n = v[3] % 16
         edifici = p.nivell == 3 and bool(v[3] & BIT_EDIFICI)
         if p.nivell == 3:
-            obstacles = 'relleu, edificis i vegetacio (' + p.descripcio + ', alcaria LiDAR)'
+            obstacles = ('relleu, edificis i vegetacio' if p.clau.endswith(SUFIX_VEGETACIO) else
+                         'relleu i edificis, sense vegetacio') + ' (' + p.descripcio + ', alcaria LiDAR)'
         else:
             obstacles = 'nomes el relleu (' + NOM_NIVELL[p.nivell] + '): sense edificis ni vegetacio'
         return dict(lat=lat, lon=lon, eclipsi=eclipsis.actiu(), nivell=p.nivell, dades=p.descripcio,

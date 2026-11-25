@@ -24,6 +24,8 @@ uniform vec3 color_amb;
 uniform vec3 origen_rel, est, nord, amunt;
 uniform sampler2D tex_soroll;   // soroll de les fulles (basecode/vegetacio.textura_soroll), amb mipmaps
 uniform float mida_soroll;      // m que cobreix la textura
+uniform bool ombres_toon;       // mapa Ombres Toon Shading (basecode/mapes.py, D98): les ombres, d'un sol vermell
+uniform vec3 color_ombra_toon;
 #define OMBRA_RAPIDA   // ombres.glsl: una lectura per mapa (la vegetacio te molts fragments)
 #include "ombres.glsl"
 
@@ -70,5 +72,10 @@ void main() {
     vec3 hz = d - dot(d, amunt_camera) * amunt_camera;
     float w = length(hz) > 1e-6 ? 0.5 + 0.5 * dot(normalize(hz), sol_horitzontal) : 0.5;
     float visibilitat = exp(-pow(length(pos_rel) * densitat_boira, 2.0));
-    fragColor = vec4(mix(mix(boira_contra, boira_sol, w * w), color, visibilitat), 1.0);
+    color = mix(mix(boira_contra, boira_sol, w * w), color, visibilitat);
+    // Ombres Toon Shading (com mapes.glsl): llum directa sense la Lluna discretitzada en llum i ombra
+    float directa = ombra * step(0.0, dot(nf, sol_dir)) * smoothstep(-0.0175, 0.0175, dot(sol_dir, amunt));
+    if (ombres_toon && directa < 0.5)
+        color = mix(color, color_ombra_toon * (0.8 + 0.2 * max(dot(nf, amunt), 0.0)), 0.85);
+    fragColor = vec4(color, 1.0);
 }

@@ -79,7 +79,6 @@ uniform vec3 amunt;            // vertical local al centre dels edificis (unitar
 // d'un 0,1 % en 3 km)
 uniform vec3 cam_menys_origen;   // camera - origen dels edificis (km)
 uniform mat3 a_utm;              // de posicio relativa a l'origen (km) a UTM relatiu a l'origen (m): files x, y
-uniform vec3 sol_rel;            // el Sol relatiu a la camera (km)
 uniform float tapat_aqui;
 uniform bool central_aqui;
 vec2 uv;                         // coordenades del mapa d'aquest fragment (les fa servir mapes.glsl)
@@ -258,11 +257,15 @@ void main() {
     }
     color = mix(boira_v, color, visibilitat);
     // mapa als terrats: nomes a les cobertes (cares horitzontals), despres de la llum i de la boira com al terreny
-    if ((mapa == 2 || mapa == 3) && llargada < 0.0) {
+    if (mapa == 2 && llargada < 0.0) {
         pos_mon = pos_rel;
         uv = (a_utm * (pos_rel + cam_menys_origen)).xy;
         vec4 mv = color_mapa(tapat_aqui, 0.0, amunt);
         color = mix(color, mv.rgb * (0.85 + 0.15 * max(dot(n, amunt), 0.0)), mv.a);
     }
+    // Ombres Toon Shading (mapa 3, mapes.glsl): ombra del relleu i dels altres edificis, cara d'esquena al Sol o Sol
+    // sota l'horitzo, de vermell; les parets una mica mes fosques que les cobertes perque es vegi el volum
+    float directa = ombra * step(0.0, dot(n, sol_dir)) * smoothstep(-0.0175, 0.0175, dot(sol_dir, amunt));
+    color = ombra_toon(color, directa, 0.8 + 0.2 * max(dot(n, amunt), 0.0));
     fragColor = vec4(color, 1.0);
 }

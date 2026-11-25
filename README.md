@@ -95,8 +95,8 @@ es continua explorant des d'allà. Comprovació: `python scripts/prova_navegacio
 
 **`G`: l'ombra des de l'espai.** És un sol enquadrament (la càmera no segueix l'ombra), entre la vertical del punt on
 l'ombra és més fosca i el Sol, de manera que es veu la cara de dia. Des de l'espai l'ombra real es distingeix poc (a
-Espanya l'eclipsi passa a prop de la posta); el mapa *Ombra de la Lluna* (selector de *Mapes*) en mostra la fase central i
-el recorregut. La càmera i la Terra són a escala real: la Lluna i el Sol es veuen petits.
+Espanya l'eclipsi passa a prop de la posta); el mapa *Ocultació (Lluna)* (selector de *Mapes*) mostra la part del Sol
+tapada i la totalitat. La càmera i la Terra són a escala real: la Lluna i el Sol es veuen petits.
 
 **Trackpad del Mac:** lliscar amb dos dits amunt o avall fa el mateix que la roda. El gest de pessigar no
 funciona: GLFW, la llibreria de finestres, no el rep a macOS (veure el pla, tasca 12.4).
@@ -317,8 +317,8 @@ l'eclipsi): mentre es reprodueix a x60, cada fotograma passa de ~13 a ~22 ms.
   - **Càmera** (a la dreta, simplificat el 17/11/2026): **Descàrregues en segon pla** (què es baixa o es prepara i de
     quin lloc, amb una barra de progrés per feina, i els FPS), el botó **Mirar el Sol** i dos desplegables tancats:
     **Què es dibuixa** (fotografia aèria, edificis, vegetació, ombres, noms de lloc) i **Tecles**.
-  - Els **límits de la totalitat del CNIG** ja no són al panell (19/11/2026): el mapa *Ombra de la Lluna* ja mostra la
-    franja de la fase central. La capa continua al codi (`Terrain.limits_totalitat`) per als scripts.
+  - Els **límits de la totalitat del CNIG** ja no són al panell (19/11/2026): el mapa *Ocultació (Lluna)* mostra la
+    totalitat com a classe pròpia. La capa continua al codi (`Terrain.limits_totalitat`) per als scripts.
   - Les descàrregues surten de les feines reals: relleu de 5 m (IGN), edificis (Catastro), altures (LiDAR), teselles
     de la fotografia aèria que es baixen de la xarxa (no les del disc), dades dels mapes, vegetació i el nom del punt.
     El lloc és el nom del mapa més proper (capitals de comunitat, de província i de comarca de Catalunya,
@@ -358,14 +358,16 @@ el zoom ni amb l'eclipsi; «sense color» vol dir sense dades. Cap mapa té en c
 - **Ocultació (Lluna)**: part del Sol tapada per la Lluna, *al màxim* (graella de 2 km) o *ara* (calculada a cada
   punt). Bandes de 10 en 10 % i més fines per sobre del 90 %; la totalitat (o l'anularitat), a part.
 - **Temps observable**: part de C1–C4 amb alguna part del Sol lliure d'obstacles (després de la posta no compta; la
-  totalitat sí que compta), o el mateix per a la fase central. És un resum de tot l'eclipsi: no canvia amb l'hora.
-- **Sol tapat pel relleu**: *ara* (sencer, en part, tapat pel relleu o els obstacles, sota l'horitzó) o *al màxim*
-  (les classes de la capa del CNIG).
-- **Ombra de la Lluna**: la fase central ara, les corbes de la penombra i el recorregut de la fase central.
+  totalitat sí que compta), en 5 classes (0–30, 30–50, 50–70, 70–90, 90–100 %; de gris fosc a taronja clar), o el mateix per a la fase central. És un resum de tot l'eclipsi: no canvia amb l'hora.
+- **Ombres Toon Shading**: l'escena com sense mapa, però les ombres del relleu i dels edificis (i les cares d'esquena al
+  Sol) d'un sol vermell, calculades en directe: canvien de forma amb l'hora. La llum no s'enfosqueix per la Lluna en
+  aquest mapa (a prop de la totalitat, la zona il·luminada quedaria negra). Substitueix el mapa «Sol tapat pel relleu»
+  (24/11/2026).
 
-Les dades dels mapes del temps observable i del relleu són peces per nivells, independents del terreny que es
+Les dades del mapa del temps observable són peces per nivells, independents del terreny que es
 dibuixa: N0 la península (200 m), N1 blocs de 24 km (25 m, `dades/blocs25.py`), N2 cel·les de 3 km (5 m) i N3 peces
-d'1 km amb els obstacles mesurats (terra + alçària LiDAR: edificis i vegetació, 2 m). A cada punt es veu la més
+d'1 km amb els obstacles mesurats (terra + alçària LiDAR, 2 m): només els edificis o, si la casella *Vegetació i
+objectes* és activa, també la vegetació (el mapa compta el que es dibuixa). A cada punt es veu la més
 detallada que hi ha; quines calen surt de la mida d'un píxel de la pantalla sobre el terra (també amb la càmera
 inclinada). Es preparen en segon pla i queden al disc (`data/cache/visibilitat_*.npz`). El terreny mostra el valor
 del carrer i les cobertes dels edificis, el del terrat (casella *Terrats*). *Mapa al punt d'observació* mostra la
@@ -565,7 +567,7 @@ Tots s'executen des de l'arrel del repositori, amb l'entorn `egra` activat.
 | `prova_mapes.py` | Recorregut R1 (península, Vallès a 40 i 10 km inclinada, UAB a 500 m, cel·la veïna, tornar): cobertura del mapa, nivell de dades i temps per fotograma; `--etiqueta` per comparar |
 | `prova_consulta.py` | Consulta d'un punt contra el raig exacte (UAB, Cerdanyola i el millor carrer a 500 m) i exportació CSV |
 | `validar_temps_visibilitat.py` | Resolució temporal dels intervals del mapa contra un raig exacte cada 10 s (interrupcions, transicions) |
-| `captura_mapes.py` | Captures dels quatre mapes i modes a tres escales (`captures/mapes/`) |
+| `captura_mapes.py` | Captures dels tres mapes i modes a tres escales (`captures/mapes/`) |
 | `estudi_instancing.py` | Cost de cada passada (GPU) i malla del Catastro contra caixes instanciades (temps, memòria, fidelitat de l'horitzó) |
 | `estudi_vegetacio.py` | Capçades al LiDAR de la UAB i coherència de formes simplificades amb el càlcul (horitzó) |
 | `estudi_vegetacio_gpu.py` | Vegetació amb geometry shader contra instancing (temps de GPU i memòria; executar sol: amb altres programes alhora, els temps no valen) |

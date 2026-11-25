@@ -51,7 +51,7 @@ def main():
     p = argparse.ArgumentParser()
     p.add_argument('--etiqueta', default='prova')
     p.add_argument('--espera', type=float, default=60.0)
-    p.add_argument('--mapa', default='durada', help='mapa a mostrar (codi nou: ocultacio, durada, relleu, ombra)')
+    p.add_argument('--mapa', default='durada', help='mapa a mostrar (codi nou: ocultacio, durada, ombres)')
     p.add_argument('--parades', default='')
     p.add_argument('--hora', default='maxim-10', help='maxim-10: 10 min abans del maxim (del punt UAB)')
     a = p.parse_args()

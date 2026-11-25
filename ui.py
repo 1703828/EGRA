@@ -279,20 +279,12 @@ def panell_mapa(app):
             llegenda_columnes(list(zip(M.CENTRAL_COLORS, M.CENTRAL_TEXTOS)) +
                               [(M.COLOR_FORA_CENTRAL, 'Fora de la franja')])
         imgui.text_disabled('Durant tot l\'eclipsi (no canvia amb l\'hora)')
-    elif m.quin == 'relleu':
-        if mode == 'ara':
-            imgui.text_disabled('El Sol ara, vist des de cada punt')
-            llegenda_columnes([(M.RELLEU_COLORS[3], 'Sencer'), (M.RELLEU_COLORS[1], 'En part'),
-                               (M.RELLEU_COLORS[0], 'Tapat (relleu o obst.)'), (M.COLOR_POSTA, 'Sota l\'horitzo')])
-        else:
-            imgui.text_disabled('El Sol al maxim (classes del CNIG)')
-            llegenda_columnes(list(zip(M.RELLEU_COLORS[::-1], M.RELLEU_TEXTOS_MAXIM[::-1])))
-    elif m.quin == 'ombra':
-        imgui.text_disabled('Fase central ara i el seu recorregut')
-        anular = eclipsis.ECLIPSIS[eclipsis.actiu()]['tipus'] == 'anular'
-        llegenda_columnes([(M.COLOR_ANULARITAT if anular else M.COLOR_TOTALITAT,
-                            'Anularitat ara' if anular else 'Totalitat ara'),
-                           ((1.0, 0.92, 0.70), 'Penombra (20 %)'), (M.COLOR_LIMITS_CENTRAL, 'Franja (30 s)')])
+    elif m.quin == 'ombres':
+        imgui.text_disabled('Ombres del relleu i dels edificis ara')
+        llegenda_columnes([(M.COLOR_OMBRA_TOON, 'Ombra (el Sol no hi arriba)')])
+        imgui.text_disabled('No compta la Lluna: es la llum que hi arribaria')
+        if not app.ombres.actiu:
+            imgui.text_wrapped('Les ombres estan desactivades (Que es dibuixa): nomes es veuen les cares d\'esquena al Sol.')
     if m.amb_nivells():
         linia('Dades aqui', m.text_nivell_centre(), COLOR_SUAU)
         _, m.terrats = imgui.checkbox('Terrats (si son accessibles)', m.terrats)
