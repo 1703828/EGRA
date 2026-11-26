@@ -23,7 +23,7 @@ Lloc nou (F51, 19/11/2026): quan el punt es estable (ESPERA_PREPARAR_S), comence
 LiDAR de la cel·la, que no depenen l'un de l'altre; la malla dels edificis, quan hi ha el relleu i el Catastro. Si el
 LiDAR ja hi es, una sola malla amb les altures mesurades; si encara s'esta llegint, s'espera com a molt ESPERA_LIDAR_S
 i, si no arriba (lent o fallat), la de les estimades, i les mesurades arriben despres (punt 4). Mesures:
-scripts/auditar_edificis.py i PLA_DE_TREBALL.md (F51).
+scripts/auditar_edificis.py.
 Cada feina guarda que s'ha demanat (clau). Quan acaba, el resultat queda al disc; nomes es fa servir si encara es el
 que cal per al punt actual (una descarrega antiga no canvia el que es veu despres de moure's).
 
@@ -325,6 +325,7 @@ class Detall:
                 self.feines['zona'] = Feina(z['cami'], self._carregar_cpu, z['cami'], z['clau'], z['nom'],
                                             self.max_textura, self.mesurades_disponibles(z['clau']),
                                             descripcio=f'carregar {z["nom"]}')
+                self.feines['zona'].clau_zona = z['clau']     # protegida mentre es llegeix (protegits)
         elif z is None and actual is not None and not app.peninsula.es_terra(lat, lon):
             pass      # al mar o fora d'Espanya, la zona d'abans es continua veient
         self.recentrar_pegats(lat, lon)
@@ -347,8 +348,7 @@ class Detall:
             return
         c = llocs.clau_per_punt(x, y)
         if not llocs.te_relleu(c) and self.lliure('relleu', c):
-            protegits = {z['clau'] for z in self.carregades.values()}
-            self.feines['relleu'] = FeinaProces(c, _preparar_relleu, c, self.max_textura, protegits,
+            self.feines['relleu'] = FeinaProces(c, _preparar_relleu, c, self.max_textura, self.protegits(),
                                                 descripcio='relleu del lloc')
             self.feines['relleu'].lloc = (lat, lon)
         if not volguts or llocs.edificis_fets(c):
@@ -457,7 +457,13 @@ class Detall:
                 self.fallades[(tipus, f.clau)] = f.error
                 continue
             if tipus == 'zona':
-                self._crear(f.clau, *self._dades_zona(f.clau), f.resultat)
+                dades = self._dades_zona(f.clau)
+                if dades is None:
+                    # mentre es llegia, el lloc s'ha esborrat del disc (limit de MAX_LLOCS, o un altre proces): es
+                    # descarta i, si encara cal, es tornara a preparar (abans: StopIteration i el programa es tancava)
+                    print(f'AVIS: la zona {f.clau} ja no es al disc; no es carrega')
+                    continue
+                self._crear(f.clau, *dades, f.resultat)
                 # nomes s'activa si encara es la zona que toca al punt (si no, queda carregada per si s'hi torna)
                 if self.punt is not None:
                     x, y = _A_UTM.transform(self.punt[1], self.punt[0])
@@ -498,8 +504,17 @@ class Detall:
                         z['edificis'].posar_cobertes(f.resultat)
 
     def _dades_zona(self, cami):
-        z = next(z for z in self.zones() if z['cami'] == cami)
-        return z['clau'], z['nom']
+        """(clau, nom) de la zona al disc amb aquest cami, o None si ja no hi es."""
+        z = next((z for z in self.zones() if z['cami'] == cami), None)
+        return None if z is None else (z['clau'], z['nom'])
+
+    def protegits(self):
+        """Llocs que no es poden esborrar per fer-ne lloc a un de nou: els carregats i el que s'esta llegint."""
+        p = {z['clau'] for z in self.carregades.values()}
+        f = self.feines.get('zona')
+        if f is not None and getattr(f, 'clau_zona', None):
+            p.add(f.clau_zona)
+        return p
 
     def _canviar_edificis(self, clau, preparat):
         """Els edificis amb les altures mesurades substitueixen els estimats de la mateixa zona (si es carregada)."""
