@@ -171,6 +171,15 @@ def color_llum_cel(sin_elevacio):
     return np.array([0.82, 0.70, 0.66]) + t * (np.array([0.72, 0.80, 0.95]) - np.array([0.82, 0.70, 0.66]))
 
 
+def color_disc_sol(sin_elevacio, alcada_km=0.0):
+    """Color del disc del Sol vist a traves de l'atmosfera (0..1, el canal mes fort a 1): la transmissio relativa a la
+    del Sol al zenit, sense comprimir. Es la llum que arriba directament de la direccio del Sol: blanc amb el Sol alt,
+    groc, i taronja intens a prop de l'horitzo (com a les fotos de la posta). A diferencia de color_llum_sol (que
+    il·lumina l'escena i es comprimeix perque la posta no quedi negra), aqui no cal: el disc es mostra normalitzat."""
+    t = transmissio_sol(sin_elevacio, alcada_km) / transmissio_sol(1.0, alcada_km)
+    return t / max(float(t.max()), 1e-6)
+
+
 def color_llum_sol(sin_elevacio, alcada_km=0.0):
     """Color de la llum directa del Sol per il·luminar (0..1): la transmissio relativa a la del Sol al zenit,
     comprimida (arrel quadrada) perque la posta no quedi negra. Blanc amb el Sol alt, daurat i vermellos baix."""

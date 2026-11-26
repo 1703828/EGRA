@@ -96,7 +96,11 @@ void main() {
         color = mix(color, vec3(1.00, 0.55, 0.08), smoothstep(0.30, 0.65, calor));
         color = mix(color, vec3(1.00, 0.90, 0.55), smoothstep(0.65, 1.00, calor));
         vec3 blanc = vec3(1.0, 0.98, 0.94) * (0.93 + 0.07 * limbe);   // enlluerna: la vora gairebe no es nota
-        fragColor = vec4(mix(color, blanc, dins_atmosfera) * tint, 1.0);
+        // des del terra, el color de l'atmosfera (tint: blanc amb el Sol alt, taronja a la posta) amb el centre mes
+        // clar que la vora, com a les fotos de la posta (il·lustratiu, D103: l'enlluernament satura el centre)
+        // (cap a un groc calent, no cap al blanc: cap al blanc el centre quedava rosat)
+        vec3 disc = mix(tint, max(tint, vec3(1.0, 0.85, 0.35)), 0.6 * pow(mu, 3.0));
+        fragColor = vec4(mix(color * tint, blanc * disc, dins_atmosfera), 1.0);
         return;
     }
     if (mode == 2) {

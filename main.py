@@ -521,9 +521,10 @@ class GraphicsEngine(GraphicsEngineBase):
                       for signe in (1.0, -1.0)]
             self.boira_sol, self.boira_contra = (tuple(float(v) for v in c) for c in colors)
             self.color_cel = tuple(0.5 * (a + b) for a, b in zip(self.boira_sol, self.boira_contra))
-            # color del disc del Sol: la llum que travessa l'atmosfera fins a la camera (el disc no canvia de mida)
-            t = atmosfera.color_llum_sol(math.sin(math.radians(el)), max(alt, 0.0))
-            self.tint_sol = tuple(float(v) for v in t / max(float(t.max()), 1e-3))
+            # color del disc del Sol i del halo: la llum que travessa l'atmosfera fins a la camera, sense comprimir
+            # (D103: amb la compressio de la llum de l'escena, el disc es veia gairebe blanc a la posta)
+            t = atmosfera.color_disc_sol(math.sin(math.radians(el)), max(alt, 0.0))
+            self.tint_sol = tuple(float(v) for v in t)
         self.sol_horitzontal = glm.vec3(*(math.sin(math.radians(az)) * est + math.cos(math.radians(az)) * nord))
         self.amunt_camera = glm.vec3(*amunt)
         self.sol_visible.tint = self.halo.tint = self.tint_sol
