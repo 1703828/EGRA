@@ -169,7 +169,7 @@ Els mapes no tenen en compte la meteorologia.
 | Comparació | Script | Resultat |
 |---|---|---|
 | Hores dels contactes contra el CNIG (9 punts) | `validar_model.py` | Diferència ≤ 1,2 s |
-| Hores dels contactes contra el calculador de la NASA | `comparar_nasa.py` | Diferència de 2 a 4 s, que s'explica pel radi de la Lluna i pel ΔT |
+| Hores dels contactes contra el calculador de la NASA (2026: 9 punts; 2027 i 2028: 8) | `comparar_nasa.py --eclipsi <any>` | Diferència ≤ 3,9 s (2026), ≤ 5,5 s (2027) i ≤ 6,4 s (2028), que s'explica pel radi de la Lluna i pel ΔT |
 | Eix de l'ombra contra la franja de totalitat del CNIG | `validar_ombra.py` | Sempre dins de la franja |
 
 **Aproximacions conegudes:**
