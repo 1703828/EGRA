@@ -12,7 +12,6 @@ Executa (des de l'arrel del projecte):
     python scripts/exercici_fotograma.py
     python scripts/exercici_fotograma.py --distancia 0.5     (la modificacio proposada a l'activitat)
 
-Explicacio de l'activitat: docs/exercici_1_0_vertex_a_pixel.md
 """
 import argparse
 import math

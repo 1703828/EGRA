@@ -22,10 +22,6 @@ Terreny: MDT dibuixat amb un heightmap com a textura (T2-T6).
   per costat). La graella general no es dibuixa dins del pegat ni dins dels terrenys mes detallats
   que hi ha a sobre (forats). A la vora de cada nivell, l'altura passa suaument a la del nivell de
   sota (transicio), perque no hi hagi esglaons ni escletxes.
-- Ortofoto (mode globus, zones de detall): si n'hi ha (scripts/descarregar_ortofoto.py), el color del terra es la
-  fotografia aeria del PNOA en lloc de la rampa per altitud: una textura de tota la zona amb la graella del MDT
-  (mateixes UV) i una de detall (0,5 m) al voltant del punt d'observacio. La llum (Sol, ombra de la Lluna,
-  ombres del relleu) s'hi aplica igual que a la rampa: la foto fa de color base.
 """
 import os
 import math
@@ -45,7 +41,6 @@ MIDA_PEGAT = 512                # pixels del fitxer per costat del pegat dens al
 TRANSICIO = 0.12                # fraccio de cada nivell (des de la vora) on l'altura passa a la del de sota
 FALDILLA_GLOBUS_KM = 0.03       # al mode globus, les faldilles baixen 30 m per sota de la vora
 COLOR_CEL = (0.62, 0.76, 0.90)  # color del fons i de la boira
-UNITAT_ORTO, UNITAT_ORTO_DETALL = 7, 8   # unitats de textura de l'ortofoto (0-5 terreny, 6 mapa d'ombres)
 RADI_TERRA = 6371.0             # km
 UNITAT_MOSAIC = 9               # unitat de textura del mosaic d'imatges (basecode/mosaic.py)
 # unitats 10, 11, 13, 14 i 15: mapes de l'eclipsi (basecode/mapes.py); 12: mapa d'ombres fi (ombres_relleu.py)
@@ -207,9 +202,6 @@ class Terrain:
         self.llum_sol = 1.0
         self.llum_cel = 1.0
         self.color_cel = COLOR_CEL
-        # ortofoto (mode globus): textures i camins carregats
-        self.orto, self.orto_detall, self.rect_detall = None, None, (0.0, 0.0, 0.0, 0.0)
-        self.camins_orto = (None, None)
         self.uniforms_mapa = False   # colors i llindars dels mapes posats al programa (basecode/mapes.py)
 
     def _crear_gpu(self):
@@ -241,7 +233,7 @@ class Terrain:
         self.m_model = self.get_model_matrix()
         print(f"Textures {cols}x{files} px, graella {self.n_cols}x{self.n_files} vertexs, "
               f"{self.n_triangles} triangles (amb faldilles), altitud max {self.max_height:.0f} m")
-        # sense ortofoto ni mapa, textures d'1 pixel lligades a les unitats (el controlador no avisa de samplers buits)
+        # sense mapa, textures d'1 pixel lligades a les unitats (el controlador no avisa de samplers buits)
         self.tex_buida = self.ctx.texture((1, 1), 3, bytes((128, 128, 128)))
         self.on_init()
 
@@ -548,52 +540,6 @@ class Terrain:
         vbo_h.write(h.astype('f4').tobytes())
         vbo_h_f.write(self.alcades_faldilla(h, self.pegat['finestra'], self.pegat['uv_faldilla']))
 
-    def posar_ortofoto(self, general, detall, llegides=None):
-        """Carrega l'ortofoto de la zona (general: GeoTIFF amb la graella del MDT) i la de detall (o None). Nomes
-        torna a llegir el que ha canviat. La general ha de tenir el CRS i els limits del MDT (mateixes UV); la de
-        detall, el mateix CRS: el seu rectangle en UV del terreny es calcula dels seus limits. llegides: {cami:
-        (rgb, limits)} ja llegides en un fil (llegir_ortofoto); les que no hi son es llegeixen aqui."""
-        if (general, detall) == self.camins_orto:
-            return
-        llegides = llegides or {}
-        g_ant, d_ant = self.camins_orto
-        if general != g_ant:
-            if self.orto is not None:
-                self.orto.release()
-            self.orto = self.textura_ortofoto(*(llegides.get(general) or self.llegir_ortofoto(general, True))) \
-                if general else None
-        if detall != d_ant:
-            if self.orto_detall is not None:
-                self.orto_detall.release()
-            self.orto_detall = None
-            if detall:
-                rgb, b = llegides.get(detall) or self.llegir_ortofoto(detall)
-                self.orto_detall = self.textura_ortofoto(rgb, b)
-                u0, v0 = self.uv_de_utm(b.left, b.top)
-                u1, v1 = self.uv_de_utm(b.right, b.bottom)
-                self.rect_detall = (u0, v0, u1, v1)
-        self.camins_orto = (general, detall)
-
-    def llegir_ortofoto(self, cami, comprovar_graella=False):
-        """(RGB uint8, limits) d'una ortofoto, comprovant que te el CRS del terreny (i, la general, la seva graella).
-        Sense OpenGL: es pot fer en un fil."""
-        with rasterio.open(cami) as f:
-            assert f.crs.to_string() == self.crs.to_string(), f'{cami}: CRS {f.crs} (el terreny es {self.crs})'
-            if comprovar_graella:
-                x0, y0 = self.origen_utm
-                assert abs(f.bounds.left - x0) < 1e-3 and abs(f.bounds.top - y0) < 1e-3 and \
-                    abs(f.bounds.right - x0 - self.mida.x * 1000) < 1e-3, f'{cami}: no te la graella del MDT'
-            return np.ascontiguousarray(np.moveaxis(f.read(), 0, 2)), f.bounds
-
-    def textura_ortofoto(self, rgb, limits=None):
-        """Textura RGB8 amb mipmaps i filtre anisotropic (el terra es veu molt inclinat des del carrer)."""
-        tex = self.ctx.texture((rgb.shape[1], rgb.shape[0]), 3, rgb.tobytes(), alignment=1)
-        tex.build_mipmaps()
-        tex.filter = (mgl.LINEAR_MIPMAP_LINEAR, mgl.LINEAR)
-        tex.anisotropy = 16.0
-        tex.repeat_x = tex.repeat_y = False
-        return tex
-
     def treure_pegat(self):
         if self.pegat is not None:
             for obj in self.pegat['recursos']:
@@ -695,12 +641,6 @@ class Terrain:
         app.ombres.aplicar(sp, self)   # ombres del relleu (nomes les rep la zona de 5 m)
         app.mosaic.aplicar(sp, UNITAT_MOSAIC)   # fotografia aeria (PNOA / Sentinel-2) com a color del terra
         sp['cam_merc'].value = tuple(np.array(app.mosaic.cam_merc) - self.origen_merc)   # en float64, i petita
-        (self.orto or self.tex_buida).use(UNITAT_ORTO)
-        (self.orto_detall or self.tex_buida).use(UNITAT_ORTO_DETALL)
-        sp['tex_orto'].value, sp['tex_orto_detall'].value = UNITAT_ORTO, UNITAT_ORTO_DETALL
-        sp['usar_orto'].value = self.orto is not None and getattr(app, 'usar_ortofoto', True)
-        sp['hi_ha_detall'].value = self.orto_detall is not None
-        sp['rect_detall'].value = self.rect_detall
         sp['profunditat_faldilla'].value = FALDILLA_GLOBUS_KM
         for i, tex in enumerate((self.tex_altitud, self.tex_gradient, self.tex_costa, self.tex_eclipsi, self.tex_ombres)):
             tex.use(i)
@@ -737,8 +677,7 @@ class Terrain:
         self.treure_pegat()
         objectes = [self.vbo, self.ibo, self.vao, self.vbo_faldilla, self.ibo_faldilla, self.vao_faldilla,
                     self.shader_program, self.tex_altitud, self.tex_gradient, self.tex_costa, self.tex_eclipsi,
-                    self.tex_ombres, self.tex_buida] + \
-            [t for t in (self.orto, self.orto_detall) if t is not None]
+                    self.tex_ombres, self.tex_buida]
         if self.globus:
             objectes += [self.vbo_h, self.vbo_h_faldilla]
         for obj in objectes:

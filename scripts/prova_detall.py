@@ -145,8 +145,6 @@ def main():
         z = app.zona
         ok(z is not None and app.nom_zona == 'Vic' and z.alt.shape == (4000, 4000),
            'Vic: la zona de 5 m (20 x 20 km, 4000 x 4000 px) es la que es dibuixa')
-        ok(z is not None and z.orto is None and z.orto_detall is None,
-           'Vic: sense l\'ortofoto feta a ma (el terra, de les teselles del PNOA, com a tot arreu)')
         ok(app.edificis is not None and app.edificis.n_parts > 1000, f'Vic: edificis del Catastro '
            f'({app.edificis.n_parts if app.edificis else 0} parts)')
         s = esperar(lambda: app.edificis is not None and app.edificis.mesurades, 400, 'Vic')

@@ -1,3 +1,6 @@
+# --- documents de treball de l'equip: es guarden en local, no formen part de l'entrega ---
+puteseleccions/
+
 # --- fitxers generats (es tornen a crear amb scripts/preparar_dades.py) ---
 data/cache/
 
@@ -9,19 +12,16 @@ data/lidar/
 # --- alçàries LiDAR per cel·les i superfícies dels mapes de detall (es tornen a baixar soles: dades/alcaries.py) ---
 data/alcaries/
 
-# --- dades que no fa servir el programa ---
-data/mdt05/altres/
-data/mdt200/
+# --- edificis del Catastro (es tornen a baixar amb scripts/descarregar_edificis.py) ---
+data/edificis/
 
-# --- documents interns de l'equip (no es versionen) ---
-actes/
-puzzle/
-Article_control1.pdf
+# --- textures d'alta resolucio de la Lluna (es tornen a baixar amb scripts/descarregar_textures.py --alta) ---
+data/textures/originals/
+data/textures/lluna_8k.jpg
+data/textures/lluna_altitud.npy
+
+# --- captures que generen els scripts de prova ---
 captures/
-TASQUES_TERRENY.md
-
-# --- reptes de classe (referencia) ---
-repte*/
 
 # --- Python, sistema i editors ---
 __pycache__/
@@ -29,15 +29,3 @@ __pycache__/
 .DS_Store
 imgui.ini
 .vscode/
-
-# --- edificis del Catastro (es tornen a baixar amb scripts/descarregar_edificis.py) ---
-data/edificis/
-
-# --- ortofotos del PNOA (es tornen a baixar amb scripts/descarregar_ortofoto.py) ---
-data/ortofoto/
-
-# --- textures d'alta resolucio de la Lluna (es tornen a baixar amb scripts/descarregar_textures.py --alta) ---
-data/textures/originals/
-data/textures/lluna_8k.jpg
-data/textures/lluna_altitud.npy
-CLAUDE_ANTIC.md

@@ -2,7 +2,7 @@
 Mapes de l'eclipsi sobre el terreny (objectius O3 i O4 del pla): quins hi ha, d'on surten les dades a cada escala,
 com es preparen mentre s'explora i com els llegeix el shader del terreny (basecode/shaders/mapes.glsl).
 
-Els tres mapes (definicions a PLA_DE_TREBALL.md, O4.1; llegendes fixes, D96):
+Els tres mapes (llegendes fixes, D96):
   ocultacio  part del Sol tapada per la Lluna. "Al maxim": de la graella de circumstancies (2 km, interpolada:
              varia molt a poc a poc). "Ara": la calcula el shader per a cada punt (tapat_des_de), com l'ombra de la
              Lluna. No te detall d'edificis i no depen de la camera: no cal preparar res en moure's.

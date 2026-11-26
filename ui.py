@@ -333,7 +333,7 @@ def panell_capes(app):
     _, app.vegetacio.actiu = imgui.checkbox('Vegetacio i objectes (LiDAR)', app.vegetacio.actiu)
     _, app.ombres.actiu = imgui.checkbox('Ombres (relleu i edificis)', app.ombres.actiu)
     _, app.mostrar_noms = imgui.checkbox('Noms de lloc (des de l\'aire)', app.mostrar_noms)
-    imgui.text_disabled('Dades: IGN/CNIG, Catastro, NASA/JPL, PNOA, EOX')   # atribucio de les fonts (CLAUDE.md)
+    imgui.text_disabled('Dades: IGN/CNIG, Catastro, NASA/JPL, PNOA, EOX')   # atribucio de les fonts (data/FONTS.md)
 
 
 def nom_proper(lat, lon):

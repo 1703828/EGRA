@@ -59,12 +59,6 @@ uniform bool ressaltar_ombra;
 // ombres del relleu i dels edificis (shadow mapping, basecode/ombres_relleu.py): uniforms i factor_ombra
 #include "ombres.glsl"
 uniform bool depuracio_ombra;       // depuracio (scripts): el color es el factor d'ombra del relleu
-// ortofoto del PNOA (basecode/terrain.py, posar_ortofoto): color base del terra en lloc de la rampa
-uniform bool usar_orto;
-uniform sampler2D tex_orto;          // tota la zona, mateixes UV que el terreny (graella del MDT)
-uniform sampler2D tex_orto_detall;   // detall (0,5 m) al voltant del punt d'observacio
-uniform bool hi_ha_detall;
-uniform vec4 rect_detall;            // rectangle del detall en UV del terreny (u0, v0, u1, v1)
 // atmosfera (dades/atmosfera.py): la boira es del color del cel a l'horitzo segons la direccio (terrain.vert)
 #include "mosaic.glsl"
 #endif
@@ -266,18 +260,6 @@ void main() {
         // ombres toon: ombra del relleu i dels edificis, cara d'esquena al Sol o Sol sota l'horitzo (la Lluna no hi compta)
         directa = relleu * step(0.0, dot(normal, sol)) * sobre_horitzo;
         vec3 base = rampa(height);
-#ifdef PROFUNDITAT_LOG
-        if (usar_orto) {
-            // fotografia aeria (dada real); a la vora del detall (3 % del costat) es passa suaument a la de la
-            // zona: es la mateixa foto, nomes canvia la resolucio
-            // (les dues textures es llegeixen sempre: dins d'un if que depen del pixel, el nivell de mipmap
-            // no estaria ben definit a la vora)
-            vec2 t = (uv - rect_detall.xy) / (rect_detall.zw - rect_detall.xy);
-            vec3 detall = texture(tex_orto_detall, clamp(t, 0.0, 1.0)).rgb;
-            float w = hi_ha_detall ? smoothstep(0.0, 0.03, min(min(t.x, 1.0 - t.x), min(t.y, 1.0 - t.y))) : 0.0;
-            base = mix(texture(tex_orto, uv).rgb, detall, w);
-        }
-#endif
         vec3 llum = 0.25 * llum_cel_aqui * color_amb + 0.75 * llum_sol_aqui * relleu * max(dot(normal, sol), 0.0) * color_sol;
         vec3 terra = base * llum;
 #ifdef PROFUNDITAT_LOG

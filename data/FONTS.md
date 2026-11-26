@@ -21,9 +21,9 @@ s'executen des de l'arrel del repositori amb l'entorn `egra`.
   i hi deixa veure el globus.
 - Les altituds són sobre el geoide (nivell del mar); el programa les posa sobre l'el·lipsoide WGS84
   sense corregir l'ondulació del geoide (~50 m a Espanya).
-- Retirats el 20/11/2026 (tasca 4.2, amb permís de l'equip; el programa no els feia servir): `asturias_25m.tif`,
-  `luarca_5m.tif` i la fulla 0011 del MDT05 (`data/mdt05/`). Són a l'historial del Git fins al commit `38ea1ee`.
-- Els MDT nous són a `data/mdt/zones/`, ignorada pel Git (tasca 4.1 del pla). Les zones catalanes es
+- Retirats el 20/11/2026 (el programa no els feia servir): `asturias_25m.tif`, `luarca_5m.tif` i la fulla 0011
+  del MDT05. Són a l'historial del Git fins al commit `38ea1ee`.
+- Els MDT nous són a `data/mdt/zones/`, ignorada pel Git. Les zones catalanes es
   van descarregar el 22/10/2026 en EPSG:25830, el mateix CRS que la península: el servei les reprojecta
   des del fus 31, i així totes les zones encaixen amb la península per coordenades UTM.
 - Els **llocs** (`data/mdt/llocs/`, ignorada pel Git) els baixa el programa en segon pla quan la càmera s'acosta
@@ -172,7 +172,7 @@ s'hi acosta, i es desen a `data/alcaries/cel_<x>_<y>_alcaria.npz` (float16, comp
 Consultades el 26/10/2026. Ajuntaments (l'Escala, Cerdanyola, Montmeló): geocodificador de l'ICGC,
 `https://eines.icgc.cat/geocodificador/cerca?text=...`, comparat amb OpenStreetMap (Nominatim) a menys de
 20 m. Places (plaça Major de Vic, plaça Cívica de la UAB): centre del polígon d'OpenStreetMap (© col·laboradors
-d'OpenStreetMap, ODbL). Detall a `PLA_DE_TREBALL.md` §10.3.
+d'OpenStreetMap, ODbL).
 
 ## Textures — `data/textures/`
 
@@ -210,18 +210,6 @@ d'ambientCG quan la publica; si no, estimada comptant peces a la imatge). Les fa
 | `Concrete031` | formigo | 2,40 × 2,40 m (estimada: un plafo d'encofrat d'1,2 m) | https://ambientcg.com/a/Concrete031 |
 | `CorrugatedSteel005` | xapa | 2,00 × 2,00 m (estimada: grecat de ~20 cm) | https://ambientcg.com/a/CorrugatedSteel005 |
 
-## Ortofoto (PNOA) — `data/ortofoto/` (no al Git)
-
-| Fitxer | Font | Llicència | Com es reprodueix |
-|---|---|---|---|
-| `vic_5m.tif` (4000 × 4000 px, 5,3 MB, JPEG) | IGN, WMS "PNOA máxima actualidad" (`https://www.ign.es/wms-inspire/pnoa-ma`), capa `OI.OrthoimageCoverage`, demanada en EPSG:25830 amb exactament la graella del MDT de la zona (el servei reprojecta) | CC BY 4.0 (`AccessConstraints` del GetCapabilities: "CC BY 4.0 scne.es"; `Fees`: "No se aplican condiciones"). Atribució: "Ortofoto PNOA cedida por © Instituto Geográfico Nacional" | `python scripts/descarregar_ortofoto.py vic` |
-| `vic_vic_0p5m.tif` (8000 × 8000 px a 0,5 m, 4 × 4 km al voltant de la plaça Major, 19,8 MB) | El mateix servei, en quatre peticions de 4000 px (màxim del servei: 4096). Vol al punt: juliol de 2024, 0,25 m; "Ortoimagen verdadera: NO" (GetFeatureInfo de `OI.MosaicElement`) | Ídem | Ídem |
-
-Consultat el 27/10/2026. La data, la resolució i el sha256 de cada fitxer es desen a `data/ortofoto/<zona>.json`.
-L'ortofoto de l'ICGC (`geoserveis.icgc.cat`, 25 cm, anys 2009–2025) és una alternativa per a Catalunya; el
-GetCapabilities hi diu "copyright" i remet a les condicions generals, on no s'ha pogut confirmar la llicència
-concreta: no s'ha fet servir.
-
 ## Fotografia aèria per teselles — `data/cache/teselles/` (no al Git)
 
 El programa demana la fotografia aèria a mesura que la necessita (`dades/teselles.py`, `basecode/mosaic.py`), en
@@ -235,8 +223,7 @@ teselles JPEG de 256 × 256 px de la quadrícula Web Mercator (EPSG:3857, `Googl
 
 Consultat el 28/10/2026. Les atribucions es mostren al peu del panell mentre la fotografia aèria és activa.
 Resolució del vol (GetFeatureInfo de `OI.MosaicElement`, 31/10/2026): 0,25 m a Vic i la UAB (juliol 2024), València
-(maig 2024), Tona (juliol 2024) i Picos (setembre 2023). L'ortofoto de Vic (`data/ortofoto/`, 0,5 m) és la mateixa
-font a la meitat de resolució: allà on hi ha teselles, el mosaic (fins a z = 19) es dibuixa a sobre i n'hi dona més.
+(maig 2024), Tona (juliol 2024) i Picos (setembre 2023).
 Les imatges de Google Earth no es poden fer servir: les condicions d'ús no permeten descarregar-ne les teselles.
 
 ## Fitxers generats — `data/cache/` (no al Git)

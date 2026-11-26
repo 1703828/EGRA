@@ -55,7 +55,7 @@ import time
 
 
 def _add_basecode_to_path():
-    # retorna la carpeta on viu basecode/ (i tambe models/, al mateix nivell)
+    # retorna la carpeta on viu basecode/
     d = os.path.dirname(os.path.abspath(__file__))
     for _ in range(4):
         if os.path.isdir(os.path.join(d, 'basecode')):
@@ -99,7 +99,6 @@ from basecode.vegetacio import Vegetacio
 from dades import eclipse_data, eclipsis, geodesia, noms
 import ui
 
-MODELS_DIR = os.path.join(_CODE_DIR, 'models')  # models .obj (cada un a la seva carpeta), com al repte 4
 VELOCITAT_GIR = 60.0               # graus/s amb les fletxes
 ALCADA_ATMOSFERA_KM = 60.0         # per sobre, el cel ja es negre (aproximacio visual)
 INCLINACIO_EN_ARRIBAR = 2.0        # graus: en tornar al punt d'observacio, la mirada just sobre l'horitzo
@@ -141,7 +140,6 @@ class GraphicsEngine(GraphicsEngineBase):
         self._clau_edificis = None
         self.mostrar_noms = True      # noms de lloc importants sobre el mapa, vist des de l'aire (ui.noms_al_mapa)
         self.noms_mapa = None         # [(nom, nivell, posicio ECEF)], es prepara el primer cop que es dibuixen
-        self.usar_ortofoto = True     # color del terra de les zones de detall: fotografia aeria (si n'hi ha)
         # mapes de l'eclipsi (objectius O3 i O4): basecode/mapes.py (les dades es preparen en segon pla segons la
         # vista, per nivells de detall; el shader del terreny les llegeix)
         self.mapes = Mapes(self)
