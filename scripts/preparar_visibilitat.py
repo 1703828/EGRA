@@ -2,7 +2,7 @@
 Precalcula el mapa de visibilitat (dades/visibilitat.py, objectiu O3) de la peninsula (nivell N0, 200 m), perque el
 programa no l'hagi de calcular la primera vegada que es demana. Si ja hi es (i correspon al MDT i a la versio
 actuals), no es torna a calcular. Els nivells de mes detall (N1-N3) els calcula el programa per peces, a mesura que
-es miren (basecode/mapes.py); --zones calcula, a mes, les zones de 5 m fetes a ma senceres (lent: hores al Valles).
+es miren (grafics/mapes.py); --zones calcula, a mes, les zones de 5 m fetes a ma senceres (lent: hores al Valles).
 
 Executa (des de l'arrel, amb l'entorn egra):
     python scripts/preparar_visibilitat.py                 # eclipsi del 2026

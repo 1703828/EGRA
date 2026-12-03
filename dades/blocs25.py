@@ -1,5 +1,5 @@
 """
-Blocs del relleu de 25 m per al nivell N1 dels mapes de l'eclipsi (basecode/mapes.py; tasca 42.6 del pla), sense
+Blocs del relleu de 25 m per al nivell N1 dels mapes de l'eclipsi (grafics/mapes.py; tasca 42.6 del pla), sense
 OpenGL.
 
 Entre la vista de la peninsula (relleu de 200 m) i la dels carrers (5 m), a l'escala d'una comarca un pixel de la

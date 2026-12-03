@@ -1,6 +1,6 @@
 """
 Atmosfera (sense OpenGL): color del cel, color de la llum del Sol i color de la boira, per al cel i la llum des
-de la superficie. El mateix calcul que basecode/shaders/cel.frag (aquest fitxer el fa a la CPU per a uns quants
+de la superficie. El mateix calcul que grafics/shaders/cel.frag (aquest fitxer el fa a la CPU per a uns quants
 raigs: la boira, el color del disc del Sol i les proves).
 
 Model de dispersio simple (Nishita, 1993), en km:

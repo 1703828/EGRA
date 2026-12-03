@@ -31,9 +31,9 @@ import zipfile
 
 import requests
 
-from .data_io import DIR_GENERATS
+from .data_io import DIR_DADES
 
-DIR_EDIFICIS = os.path.join(DIR_GENERATS, 'edificis')     # data/edificis (o la carpeta de proves)
+DIR_EDIFICIS = os.path.join(DIR_DADES, 'edificis')     # data/edificis
 DIR_ZIPS = os.path.join(DIR_EDIFICIS, 'catastro')    # ZIP i canals ATOM (ignorada pel Git)
 URL = 'https://www.catastro.hacienda.gob.es/INSPIRE/Buildings/{prov}/{codi}-{nom}/A.ES.SDGC.BU.{codi}.zip'
 MAX_ZIPS_MB = 300.0          # espai maxim dels ZIP desats (el disc de l'equip va just: memoria "espai-disc-limitat")

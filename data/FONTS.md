@@ -12,7 +12,7 @@ s'executen des de l'arrel del repositori amb l'entorn `egra`.
 | `zones/vic_5m.tif` | 20 × 20 km centrats a 41,9302, 2,2546 | 5 m | EPSG:25830 | No | `python scripts/descarregar_mdt.py vic` |
 | `zones/escala_5m.tif` | 20 × 20 km centrats a 42,1250, 3,1330 | 5 m | EPSG:25830 | No | `python scripts/descarregar_mdt.py escala` |
 | `zones/valles_5m.tif` | lat 41,39–41,63, lon 2,00–2,36 (31,7 × 28,5 km) | 5 m | EPSG:25830 | No | `python scripts/descarregar_mdt.py valles` |
-| `llocs/lloc_<x>_<y>_5m.tif` | 6 × 6 km centrats al punt (x, y) en EPSG:25830: x i y múltiples de 3 km (quadrícula; els antics, del doble clic, arrodonits a 100 m) | 5 m | EPSG:25830 | No | el programa, en navegar o triar un punt (`dades/llocs.py`, `basecode/detall.py`) |
+| `llocs/lloc_<x>_<y>_5m.tif` | 6 × 6 km centrats al punt (x, y) en EPSG:25830: x i y múltiples de 3 km (quadrícula; els antics, del doble clic, arrodonits a 100 m) | 5 m | EPSG:25830 | No | el programa, en navegar o triar un punt (`dades/llocs.py`, `grafics/detall.py`) |
 
 - **Font:** servei WCS de models digitals del terreny de l'IGN, `https://servicios.idee.es/wcs-inspire/mdt`
   (cobertures `Elevacion25830_200`, `_25` i `_5`), demanat en format ArcGrid per conservar els decimals.
@@ -103,8 +103,8 @@ s'hi acosta, i es desen a `data/alcaries/cel_<x>_<y>_alcaria.npz` (float16, comp
 - **Consultat** el 31/10/2026 (GetCapabilities i DescribeCoverage de l'IGN; llistat del *datacloud* de l'ICGC).
 - **Altura d'una part:** percentil 90 de l'alçària dins del contorn del Catastro (reduït 0,5–1 m), si més de la
   meitat de les cel·les tenen objecte (> 1,5 m); si no, l'estimació, marcada com a tal.
-- **Comprovació** (`python scripts/validar_alcaries.py`, 1.078 parts a 2 × 2 km de la UAB, 31/10/2026): el model de
-  l'ICGC contra el núvol de punts del mateix vol (secció següent), diferència mediana +0,10 m (error absolut mitjà
+- **Comprovació** (feta durant el desenvolupament, 1.078 parts a 2 × 2 km de la UAB, 31/10/2026): el model de
+  l'ICGC contra el núvol de punts LiDAR del mateix vol, diferència mediana +0,10 m (error absolut mitjà
   0,9 m); l'IGN contra l'ICGC (dues fonts), −0,48 m (1,6 m); l'estimació per plantes queda 2–3 m per sota.
 - **Limitacions:** l'IGN pot tenir 10–15 anys (edificis nous o enderrocats); a 2,5 m els patis i els carrers
   estrets es barregen; l'ICGC no distingeix un arbre d'un edifici. Ceuta i Melilla no tenen LiDAR. Navarra i el
@@ -135,22 +135,6 @@ s'hi acosta, i es desen a `data/alcaries/cel_<x>_<y>_alcaria.npz` (float16, comp
   comarca més. Un sol nom per lloc (Pamplona i no Iruña). Coordenades WGS84 del punt del nomenclàtor.
 - **Reproducció:** `python scripts/preparar_noms_mapa.py` (uns 40 min l'1/11/2026: el servidor fa esgotar el temps
   amb caixes grans i l'script les parteix; les respostes es desen a `data/cache/noms/mapa_*.json`).
-
-## LiDAR de l'ICGC, núvol de punts (altures mesurades) — `data/lidar/` (no al Git)
-
-- **Font:** Institut Cartogràfic i Geològic de Catalunya (ICGC), *LiDAR territorial* v3r1, 3a cobertura
-  (vols 2021–2023): núvol de punts LAS 1.4 classificat segons l'ASPRS, ≥ 8 punts/m², fulls d'1 × 1 km en LAZ,
-  EPSG:25831. Pàgina: <https://www.icgc.cat/en/Geoinformation-and-Maps/Data-and-products/Elevations/Territorial-elevations/Territorial-LiDAR>.
-  Índex de fulls: <https://datacloud.icgc.cat/datacloud/lidar-territorial/json/lidar-territorial-tall.json>;
-  fitxers a `https://datacloud.icgc.cat/datacloud/lidar-territorial/laz_unzip/full10km<ID10K>/`.
-- **Llicència:** CC BY 4.0 (ICGC). Atribució: "Geoinformació de l'Institut Cartogràfic i Geològic de Catalunya".
-- **Què es guarda:** cada full (280–470 MB) es baixa, es converteix en rasters d'1 m i s'esborra. Rasters
-  (`<zona>_mds_1m.tif`, `_terra_1m.tif`, `_edificis_1m.tif`, EPSG:25831, sense reprojectar): la cota més alta
-  dels punts que no són soroll (superfície: edificis, arbres i terra), la mitjana dels punts de terra (classe 2) i
-  la més alta dels punts d'edifici (classe 6). `<zona>.json`: fulls, URL, mides, punts i data.
-- **Zona:** UAB, 3 × 3 km centrats a la plaça Cívica (9 fulls, ~3 GB baixats d'un en un), descarregada el
-  30/10/2026 amb autorització de l'equip (D81).
-- **Com es reprodueix:** `python scripts/descarregar_lidar.py uab` (cal `laspy` i `lazrs`, a `requirements.txt`).
 
 ## Comprovació externa (NASA) — `data/nasa/`
 
@@ -192,7 +176,7 @@ Fotografies de materials reals d'**ambientCG** (https://ambientcg.com), llicènc
 atribució, però la registrem). Baixades el 20/11/2026 amb `python scripts/descarregar_textures_facanes.py`, que llegeix
 el paquet 1K-JPG de cada material (no el desa) i en guarda el color (1024 × 1024), el mapa de normals en convenció
 OpenGL i la rugositat (512 × 512). `fonts.json` hi registra la font, la llicència i la mida real de cada textura (la
-d'ambientCG quan la publica; si no, estimada comptant peces a la imatge). Les fa servir `basecode/textures_facanes.py`.
+d'ambientCG quan la publica; si no, estimada comptant peces a la imatge). Les fa servir `grafics/textures_facanes.py`.
 
 | Textura | Material | Mida real | Font |
 |---|---|---|---|
@@ -212,7 +196,7 @@ d'ambientCG quan la publica; si no, estimada comptant peces a la imatge). Les fa
 
 ## Fotografia aèria per teselles — `data/cache/teselles/` (no al Git)
 
-El programa demana la fotografia aèria a mesura que la necessita (`dades/teselles.py`, `basecode/mosaic.py`), en
+El programa demana la fotografia aèria a mesura que la necessita (`dades/teselles.py`, `grafics/mosaic.py`), en
 teselles JPEG de 256 × 256 px de la quadrícula Web Mercator (EPSG:3857, `GoogleMapsCompatible`), i les desa a
 `data/cache/teselles/<font>/<z>/<x>/<y>.jpg` (es poden esborrar: es tornen a baixar).
 

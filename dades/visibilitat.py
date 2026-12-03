@@ -32,7 +32,7 @@ sobre de l'horitzo (l'angle mes alt del relleu en aquella direccio, vist des del
                   K_IV, els ultims s'ajunten a l'ultim (el temps observable obs es calcula a part i es exacte) i n_iv
                   val K_IV + 1. La resolucio temporal ve dels minuts de les efemerides i de les direccions de
                   l'horitzo (PAS_AZIMUT): una interrupcio mes curta que la mostra pot no apareixer
-                  (scripts/validar_temps_visibilitat.py ho mesura).
+                  (es va mesurar durant el desenvolupament).
 El calcul es fa per blocs de MIDA_BLOC pixels, FILS a la vegada (la memoria no depen de la mida del MDT) i es desa a
 data/cache/visibilitat_<eclipsi>_<mdt>[_<rectangle>].npz (comprimit). Es pot calcular nomes un rectangle del MDT
 (rect: una cel·la de 3 x 3 km d'una zona gran; el relleu de fora del rectangle continua comptant per a l'horitzo).
@@ -68,7 +68,7 @@ CEL_MIN_M = 1000.0         # cel·la de les circumstancies: com a minim 1 km i c
 SENSE = 65535              # obs, obs_central i iv sense valor
 SENSE_MARGE = -32768
 FRAC = 60000               # obs i obs_central: fraccio x FRAC (65535 = SENSE)
-K_IV = 4                   # intervals desats per llindar (es mesura a scripts/validar_temps_visibilitat.py)
+K_IV = 4                   # intervals desats per llindar (mesurat durant el desenvolupament)
 K_CALCUL = 8               # intervals que es compten en calcular (per mesurar quants en calen)
 
 

@@ -8,7 +8,7 @@ Descarrega les textures de la Terra i la Lluna (NASA, domini public) a data/text
   - color de la LRO a 1024 x 512 (al Git, 139 kB): el que fa servir el programa si no hi ha els d'alta resolucio;
   - amb --alta: color a 8192 x 4096 (~1,3 km per pixel, 51 MB) i mapa d'altituds del LOLA a 16 pixels per grau
     (5760 x 2880, ~1,9 km per pixel, 33 MB). Es baixen a data/textures/originals/ i es converteixen a
-    lluna_8k.jpg i lluna_altitud.npy (altitud en km, float16), que llegeix basecode/astres.py. Fora del Git.
+    lluna_8k.jpg i lluna_altitud.npy (altitud en km, float16), que llegeix grafics/astres.py. Fora del Git.
 
 Executa (des de l'arrel):  python scripts/descarregar_textures.py [--alta]
 """

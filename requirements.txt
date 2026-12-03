@@ -4,7 +4,6 @@ moderngl
 PyGLM
 numpy
 PyOpenGL
-trimesh
 tifffile
 scipy
 rasterio
@@ -13,5 +12,3 @@ requests
 fiona
 geopandas
 Pillow
-laspy          # LiDAR de l'ICGC (scripts/descarregar_lidar.py)
-lazrs          # descompressor LAZ per a laspy

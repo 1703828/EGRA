@@ -8,7 +8,7 @@ Altures, dues versions de la mateixa zona:
   - estimades (sempre, de seguida): altura sobre el sol de cada part = plantes x ALCADA_PLANTA_M. El Catastro no
     dona l'altura en metres; el valor de 3,0 m per planta es una aproximacio habitual (la planta baixa i les
     cobertes inclinades o amb ampit la fan variar). A la UAB queda ~2-3 m per sota de la mesurada
-    (scripts/validar_alcaries.py). Nomes per a la vista provisional: el mapa de visibilitat no les fa servir.
+    (comprovat amb el LiDAR, data/FONTS.md). Nomes per a la vista provisional: el mapa de visibilitat no les fa servir.
   - mesurades (dades/alcaries.py, per cel·les de 3 x 3 km a mesura que es miren): l'altura de cada part surt
     d'un model d'alcaries LiDAR (ICGC a Catalunya, IGN a la resta); les parts que no s'hi poden mesurar (o de
     cel·les encara no mesurades) conserven l'estimacio, marcada com a tal (origen_alcada = 0).
@@ -107,7 +107,7 @@ def malla_zona(parts, origen_ecef):
     de cada vertex per a les textures (N x 3 x 4): u (m al llarg del costat de la facana), v (m sobre la cota del
     sol de referencia: les plantes comencen a v = 0), llargada del costat (m; -1 a les cobertes) i index de la part.
     Tots els triangles miren cap a fora (contorn exterior en sentit antihorari i patis en horari; cobertes cap
-    amunt): aixi la GPU pot descartar les cares del darrere (basecode/edificis.py)."""
+    amunt): aixi la GPU pot descartar les cares del darrere (grafics/edificis.py)."""
     a_latlon = Transformer.from_crs(CRS, 'EPSG:4326', always_xy=True)
     tri, atr = [], []      # (x, y, z_m) i (u, v, llargada, part) de cada vertex de cada triangle
     for k, (geom, zc, zb, zs) in enumerate(zip(parts.geometry, parts['cota_coberta'], parts['cota_base'],
@@ -195,8 +195,7 @@ def perfil_edificis(vores, ull_ecef, radi_km=2.5, exacte=False):
         e, nn, u = v @ est, v @ nord, v @ amunt
     else:
         # dins de pocs km, de la quadricula UTM a l'horitzo local: un gir (la convergencia de meridians), un
-        # factor d'escala i la caiguda per la curvatura d^2 / 2R (comprovat contra el calcul exacte en ECEF a
-        # scripts/validar_edificis.py)
+        # factor d'escala i la caiguda per la curvatura d^2 / 2R (comprovat contra el calcul exacte en ECEF)
         f = Proj(CRS).get_factors(lon0, lat0)
         g, k = math.radians(f.meridian_convergence), f.meridional_scale
         dx, dy = (x - x0) / k / 1000.0, (y - y0) / k / 1000.0
@@ -273,7 +272,7 @@ def contorns_a_bytes(geoms):
 
 # ------------------------------------------------------------ tipus d'edifici (aspecte de les facanes i cobertes)
 
-# Tipus per a l'aspecte (basecode/shaders/edifici.vert en tria el material de la facana i el de la coberta provisional).
+# Tipus per a l'aspecte (grafics/shaders/edifici.vert en tria el material de la facana i el de la coberta provisional).
 # Surten de l'us de l'edifici al Catastro (currentUse) i, els residencials, de la mida: una casa (poques plantes i poca
 # superficie) no te la facana d'un bloc de pisos. Es una aproximacio estetica, no una dada del material real.
 CASA, BLOC, COMERCIAL, INDUSTRIAL, AGRARI, PUBLIC = range(6)
@@ -539,7 +538,7 @@ def aspecte_parts(tipus, hash_edifici, grups=None, mitjanes=None):
       4: planta baixa: amplada, y0, y1; tipus
       5: coberta provisional (RGB: teula, terrat o xapa, segons el tipus), desplacament de la textura (cm: x * 2048 + y,
          exacte en float32)
-    grups: per material (primera capa, quantes, quantes rustiques) de basecode/textures_facanes.py; mitjanes: el color
+    grups: per material (primera capa, quantes, quantes rustiques) de grafics/textures_facanes.py; mitjanes: el color
     mitja de cada capa. Sense textures (grups None), capa = -1."""
     n = len(tipus)
     tipus = np.asarray(tipus, int)
@@ -578,7 +577,7 @@ def aspecte_parts(tipus, hash_edifici, grups=None, mitjanes=None):
         pb[s] = (a_pb, y0_pb, y1_pb)
     s = material == CORTINA
     fin[s], pb[s] = (1.5, 1.38, 0.15, 2.85), (1.38, 0.1, 2.9)
-    # la fotografia del material (basecode/textures_facanes.py): les rustiques (primeres del grup) nomes per a cases i
+    # la fotografia del material (grafics/textures_facanes.py): les rustiques (primeres del grup) nomes per a cases i
     # edificis agraris; tenyida perque el seu color mitja sigui el de la paleta (el mao conserva el seu)
     h3 = _hash32(h2 + 7)
     desplacament = np.column_stack([(h3 & 1023), ((h3 >> 10) & 1023)]) * 0.0137

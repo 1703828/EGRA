@@ -1,6 +1,6 @@
 """
 Projecte EGRA -- Simulacio de l'eclipsi total del 12/08/2026 sobre terreny real.
-Programa principal: GraphicsEngine (subclasse de GraphicsEngineBase del basecode de classe), que
+Programa principal: GraphicsEngine (subclasse de GraphicsEngineBase, grafics/engine.py), que
 coordina l'escena: crea els objectes, fa avancar el temps i els dibuixa.
 
 L'escena es un model geometric coherent en coordenades terrestres (ECEF, km): la Terra (el·lipsoide
@@ -12,20 +12,20 @@ Nivells de detall del relleu, de lluny a prop: la graella general de la peninsul
 vertexs), un pegat de la peninsula al voltant del punt de detall (200 m, ~100 km), la zona de 5 m
 (~10-20 m entre vertexs) i un pegat de la zona al voltant del punt de detall (5 m, ~2,5 km). Cada nivell
 fa un forat al de sota i, a la vora, la seva altura passa suaument a la del de sota.
-Detall segons el que es mira (basecode/detall.py): el punt de detall es el que mira la camera (o el de sota, a prop
+Detall segons el que es mira (grafics/detall.py): el punt de detall es el que mira la camera (o el de sota, a prop
 del terra); el relleu de 5 m, els edificis (amb altures mesurades) i el mapa de visibilitat de
 detall d'aquell lloc es preparen i es carreguen en segon pla, sense aturar el dibuix.
 
 Espai de navegacio: un cub fix que conte la Terra, la Lluna i el Sol (dades/navegacio.py); la camera
-d'exploracio no en pot sortir i, a prop, se'n veuen les parets (basecode/paret_cub.py).
+d'exploracio no en pot sortir i, a prop, se'n veuen les parets (grafics/paret_cub.py).
 Ratoli: Tab (o un clic dret a l'escena) captura el ratoli per mirar sense premer cap boto; Tab o Esc
-l'alliberen (basecode/control_ratoli.py). GraphicsEngine.run() es el bucle del basecode amb un sol canvi per
-a l'Esc.
+l'alliberen (grafics/control_ratoli.py). GraphicsEngine.run() es el bucle de grafics/engine.py amb un sol canvi
+per a l'Esc.
 
 Tres coses independents:
   - el temps de simulacio (self.hora, TU): nomes canvia quan es reprodueix (tecla P);
   - el punt d'observacio (self.observador): nomes canvia quan se'n tria un (i no durant la reproduccio);
-  - la camera: una sola vista (basecode/camera_exploracio.py), lliure de l'espai fins als ulls (1,7 m sobre el
+  - la camera: una sola vista (grafics/camera_exploracio.py), lliure de l'espai fins als ulls (1,7 m sobre el
     terra). El doble clic al terreny hi posa el punt d'observacio i la camera, als ulls i mirant cap al Sol; des
     d'alli es continua explorant amb la mateixa camera.
 
@@ -34,15 +34,14 @@ objectes als quals la camera escriu m_proj i m_view; render() els dibuixa i buil
 
 On es cada cosa:
   ui.py                            panell i barra de temps (slimgui)
-  basecode/                        codi de classe (sense canvis) + els nostres objectes grafics:
+  grafics/                         objectes grafics (OpenGL); engine.py, window.py, objects.py i light.py
+                                   venen del codi base de l'assignatura:
     terra.py                         la Terra (globus)
     mosaic.py                        fotografia aeria (PNOA, Sentinel-2) carregada a mesura que cal
-    terrain.py                       relleu d'un MDT (mode globus: posat sobre la Terra)
+    terrain.py                       relleu d'un MDT, posat sobre la Terra
     astres.py                        el Sol, el seu halo i la Lluna
-    sol.py                           la llum (Light del basecode)
     camera_exploracio.py             la camera (de l'espai fins als ulls de l'observador)
-    camera_orbital.py                camera del mode pla (nomes per als scripts)
-    programes.py                     carrega shaders amb opcions (#define)
+    programes.py                     carrega shaders (amb #include i geometry shader)
   dades/                           sense OpenGL: efemerides, geodesia, model de l'eclipsi, observador,
                                    lectura dels MDT i dades del CNIG
 
@@ -54,18 +53,18 @@ import sys
 import time
 
 
-def _add_basecode_to_path():
-    # retorna la carpeta on viu basecode/
+def _afegir_arrel_al_path():
+    # retorna la carpeta on viu grafics/
     d = os.path.dirname(os.path.abspath(__file__))
     for _ in range(4):
-        if os.path.isdir(os.path.join(d, 'basecode')):
+        if os.path.isdir(os.path.join(d, 'grafics')):
             sys.path.insert(0, d)
             return d
         d = os.path.dirname(d)
-    raise RuntimeError("No es troba la carpeta 'basecode' al costat d'aquest fitxer ni en cap carpeta pare")
+    raise RuntimeError("No es troba la carpeta 'grafics' al costat d'aquest fitxer ni en cap carpeta pare")
 
 
-_CODE_DIR = _add_basecode_to_path()
+_CODE_DIR = _afegir_arrel_al_path()
 
 import glfw
 import glm
@@ -74,16 +73,16 @@ import moderngl as mgl
 from slimgui import imgui
 from OpenGL import GL
 
-from basecode.engine import GraphicsEngineBase
-from basecode.camera_exploracio import CameraExploracio, COEF_LOG, FOV as FOV_EXPLORACIO
-from basecode.astres import Esfera, Lluna, SOL, HALO
-from basecode.sol import Sol
-from basecode.terra import Terra
-from basecode.terrain import Terrain, COLOR_CEL
-from basecode.ombres_relleu import OmbresRelleu
-from basecode.paret_cub import ParetCub
-from basecode.control_ratoli import ControlRatoli
-from basecode import window as winmod
+from grafics.engine import GraphicsEngineBase
+from grafics.camera_exploracio import CameraExploracio, COEF_LOG, FOV as FOV_EXPLORACIO
+from grafics.astres import Esfera, Lluna, SOL, HALO
+from grafics.light import Light
+from grafics.terra import Terra
+from grafics.terrain import Terrain, COLOR_CEL
+from grafics.ombres_relleu import OmbresRelleu
+from grafics.paret_cub import ParetCub
+from grafics.control_ratoli import ControlRatoli
+from grafics import window as winmod
 from dades.data_io import TERRENYS
 from dades.model_eclipsi import ModelEclipsi, area_tapada, angle_entre, efemerides, punt_ombra
 from dades.efemerides import RADI_SOL_KM, RADI_LLUNA_KM
@@ -91,11 +90,11 @@ from dades.observador import Observador, ALCADA_ULLS_KM, UBICACIONS, UBICACIO_IN
 from dades.navegacio import cub_navegacio
 from dades.obstacles import RADI_COS_M
 from dades import atmosfera
-from basecode.cel import Cel
-from basecode.mosaic import Mosaic
-from basecode.detall import Detall
-from basecode.mapes import Mapes
-from basecode.vegetacio import Vegetacio
+from grafics.cel import Cel
+from grafics.mosaic import Mosaic
+from grafics.detall import Detall
+from grafics.mapes import Mapes
+from grafics.vegetacio import Vegetacio
 from dades import eclipse_data, eclipsis, geodesia, noms
 import ui
 
@@ -129,7 +128,7 @@ def v3(a):
 class GraphicsEngine(GraphicsEngineBase):
     def on_init(self):
         self.ctx.enable_only(mgl.DEPTH_TEST)  # sense CULL_FACE: el terreny es veu per sota tambe
-        self.light = Sol()
+        self.light = Light()          # llum de les esferes (component ambient i difusa, astres.py)
         self.coef_log = COEF_LOG
         self.radi_sol_km, self.radi_lluna_km = RADI_SOL_KM, RADI_LLUNA_KM
         self.terra = self.peninsula = self.zona = self.sol_visible = self.halo = self.lluna = self.paret = None
@@ -140,16 +139,16 @@ class GraphicsEngine(GraphicsEngineBase):
         self._clau_edificis = None
         self.mostrar_noms = True      # noms de lloc importants sobre el mapa, vist des de l'aire (ui.noms_al_mapa)
         self.noms_mapa = None         # [(nom, nivell, posicio ECEF)], es prepara el primer cop que es dibuixen
-        # mapes de l'eclipsi (objectius O3 i O4): basecode/mapes.py (les dades es preparen en segon pla segons la
+        # mapes de l'eclipsi (objectius O3 i O4): grafics/mapes.py (les dades es preparen en segon pla segons la
         # vista, per nivells de detall; el shader del terreny les llegeix)
         self.mapes = Mapes(self)
         self.consulta_nom, self.nom_punt = None, None   # nom del lloc del punt d'observacio (dades/noms.py)
 
         # --- territori: la peninsula sencera posada sobre la Terra; el detall (zones de 5 m, edificis) el
-        # carrega basecode/detall.py segons el que es mira i el punt d'observacio
+        # carrega grafics/detall.py segons el que es mira i el punt d'observacio
         t0 = time.time()
         cami = {n: c for n, c, _ in TERRENYS}
-        self.peninsula = Terrain(self, cami['Peninsula'], globus=True)
+        self.peninsula = Terrain(self, cami['Peninsula'])
         self.peninsula.exaggeration = 1.0
         self.peninsula.limits_totalitat = False   # capa del CNIG (scripts); el panell ja no la mostra (19/11/2026)
         self.zona, self.nom_zona = None, None
@@ -242,8 +241,7 @@ class GraphicsEngine(GraphicsEngineBase):
 
     def actualitzar_edificis(self):
         """Edificis visibles segons la vista (primera persona o aeria) i les opcions del panell. Nomes actua quan
-        alguna d'aquestes coses canvia: aixi un script (o una opcio de depuracio) els pot amagar sense que es
-        tornin a mostrar al fotograma seguent."""
+        alguna d'aquestes coses canvia."""
         e = self.edificis
         if e is None or getattr(self, 'camera_exploracio', None) is None:
             return
@@ -336,7 +334,7 @@ class GraphicsEngine(GraphicsEngineBase):
 
     def ulls(self):
         """Posicio dels ulls de l'observador (ECEF, km): 1,7 m sobre els triangles que es dibuixen en
-        aquell punt (es torna a calcular: l'exageracio de depuracio pot canviar el relleu)."""
+        aquell punt (es torna a calcular: el relleu dibuixat pot canviar)."""
         o = self.observador
         return geodesia.ecef(o.lat, o.lon, self.altitud_terra_km(o.lat, o.lon) + ALCADA_ULLS_KM)
 
@@ -481,7 +479,6 @@ class GraphicsEngine(GraphicsEngineBase):
         """Posicions del Sol i la Lluna (ECEF) a l'hora de simulacio, i el Sol vist des del punt
         d'observacio (per al panell)."""
         self.sol_ecef, self.lluna_ecef = self.ef.posicions(self.hora)
-        self.light.azimut, self.light.elevacio = self.model.sol(self.hora)
         self.tapada = self.model.fraccio_tapada(self.hora)
 
     def actualitzar_cel(self):
@@ -574,7 +571,7 @@ class GraphicsEngine(GraphicsEngineBase):
             glfw.wait_events_timeout(ESPERA_REPOS_S)
 
     def run(self):
-        """El bucle de GraphicsEngineBase.run (basecode/engine.py, sense canvis) amb aquestes diferencies:
+        """El bucle de GraphicsEngineBase.run (grafics/engine.py, sense canvis) amb aquestes diferencies:
         - Esc primer allibera el ratoli si es capturat (amb el ratoli lliure, Esc tanca el programa, com abans).
         - Abans del panell, no queda cap shader actiu.
         - Sincronia vertical (glfw.swap_interval(1)): swap_buffers espera que la pantalla mostri el fotograma, i

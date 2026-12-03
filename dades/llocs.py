@@ -1,6 +1,6 @@
 """
 Llocs amb detall preparats pel programa (sense OpenGL): el relleu de 5 m i els edificis del Catastro de qualsevol
-lloc d'Espanya, preparats en segon pla quan la camera s'hi acosta (basecode/detall.py) o quan s'hi tria un punt.
+lloc d'Espanya, preparats en segon pla quan la camera s'hi acosta (grafics/detall.py) o quan s'hi tria un punt.
 
 Un lloc es una zona de detall petita, com les de data_io.ZONES_DETALL pero feta pel programa. Els llocs nous son
 a una quadricula fixa (EPSG:25830): el centre es un multiple de PAS_GRAELLA_M (3 km) i el lloc que toca a un punt
@@ -13,7 +13,7 @@ sempre queda a 1,5 km o mes de la vora del relleu.
     parts d'edifici de la cel·la de la quadricula (MEITAT_EDIFICIS_M al voltant del centre: 3 x 3 km), dels municipis
     que la toquen (dades/catastro.py, ZIP desats amb un limit d'espai), a data/edificis/<clau>.gpkg. <clau>.json en
     desa el resum ('cadastre').
-  - Edificis (etapa 2b, la malla: basecode/detall.py, o preparar_edificis als scripts): cal el relleu i el Catastro.
+  - Edificis (etapa 2b, la malla: grafics/detall.py, o preparar_edificis als scripts): cal el relleu i el Catastro.
     Si les altures mesurades (dades/alcaries.py) ja hi son, una sola malla amb aquestes altures; si no, la de les
     estimades. 'edificis' a <clau>.json diu que l'etapa s'ha fet (tambe sense cap edifici: no es torna a provar).
   - Fotografia aeria: la del mosaic (dades/teselles.py), que ja arriba a tot arreu.
@@ -32,10 +32,10 @@ import time
 from pyproj import Transformer
 
 from . import catastro, mdt_wcs
-from .data_io import DIR_CACHE, DIR_GENERATS
+from .data_io import DIR_CACHE, DIR_DADES
 from .edificis import CRS, fitxer_zona, preparar_malla
 
-DIR_LLOCS = os.path.join(DIR_GENERATS, 'mdt', 'llocs')   # data/mdt/llocs, ignorada pel Git (com data/mdt/zones)
+DIR_LLOCS = os.path.join(DIR_DADES, 'mdt', 'llocs')   # data/mdt/llocs, ignorada pel Git (com data/mdt/zones)
 RES_M = 5
 PAS_GRAELLA_M = 3000.0       # distancia entre centres de llocs
 MIDA_MDT_M = 6000.0          # costat del relleu de 5 m (1200 x 1200 pixels)

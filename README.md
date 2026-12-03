@@ -21,7 +21,7 @@ El projecte fa servir Python 3.11 i OpenGL 3.3 core.
 ```bash
 conda create -n egra -c conda-forge python=3.11 numpy scipy rasterio pyproj requests fiona geopandas
 conda activate egra
-pip install glfw moderngl PyGLM slimgui tifffile PyOpenGL trimesh Pillow laspy lazrs
+pip install glfw moderngl PyGLM slimgui tifffile PyOpenGL Pillow
 ```
 
 La llista completa de llibreries és a `requirements.txt`.
@@ -104,7 +104,7 @@ Qualsevol altre punt d'Espanya es pot triar amb un doble clic.
 ### Detall segons la vista
 
 Quan la càmera s'acosta a un lloc d'Espanya, el programa hi prepara en segon pla el detall que falta, sense aturar
-la navegació (`basecode/detall.py`):
+la navegació (`grafics/detall.py`):
 
 1. **Relleu de 5 m** de l'IGN, en un quadrat de 6 × 6 km. Al voltant del punt que es mira, el relleu passa
    gradualment de 200 m a un vèrtex per cada píxel de 5 m, sense escletxes entre nivells.
@@ -113,7 +113,7 @@ la navegació (`basecode/detall.py`):
 3. **Dades dels mapes de l'eclipsi**, si n'hi ha un d'actiu.
 
 Tota la superfície té la **fotografia aèria** del PNOA (fins a ~0,22 m per píxel) i, fora d'Espanya, la de
-Sentinel-2. Es baixa per teselles a mesura que cal (`basecode/mosaic.py`). Els edificis tenen façanes amb textures
+Sentinel-2. Es baixa per teselles a mesura que cal (`grafics/mosaic.py`). Els edificis tenen façanes amb textures
 de materials reals i cobertes amb la foto aèria del seu lloc. Si es vol, també es pot dibuixar la vegetació
 mesurada pel LiDAR.
 
@@ -121,7 +121,7 @@ mesurada pel LiDAR.
 
 - **Ombra de la Lluna**: per a cada punt es calcula quina part del Sol tapa la Lluna. Només s'enfosqueix la zona
   de l'ombra, i la resta de la cara de dia continua il·luminada.
-- **Ombres del relleu i dels edificis** (*shadow mapping*, `basecode/ombres_relleu.py`). Són diferents de l'ombra
+- **Ombres del relleu i dels edificis** (*shadow mapping*, `grafics/ombres_relleu.py`). Són diferents de l'ombra
   de la Lluna: només treuen la llum directa del Sol.
 - **Cel**: es calcula la dispersió de la llum a l'atmosfera (Rayleigh, Mie i ozó), tenint en compte l'ombra de la
   Lluna. A la totalitat, l'horitzó encara brilla. El mateix model dona el color de la llum del Sol, que és blanca
@@ -192,12 +192,11 @@ Els mapes no tenen en compte la meteorologia.
 ```
 main.py            Programa principal: coordina l'escena (temps, astres, cel, teclat i mapes)
 ui.py              Interfície: panells Eclipsi i Càmera, barra de temps i noms de lloc (slimgui)
-basecode/          Codi base de l'assignatura i els objectes gràfics propis
-  engine.py, window.py, camera.py, objects.py, shaders.py, light.py, axis.py,
-  meshloader.py, ui_panel.py     Fitxers originals del professor (sense modificar)
-  terrain.py         Relleu (mode globus sobre la Terra i mode pla per als scripts)
+grafics/           Objectes gràfics (OpenGL)
+  engine.py, window.py, objects.py, light.py   Codi base de l'assignatura: finestra, bucle, objecte i llum
+  terrain.py         Relleu dels MDT, posat sobre la Terra amb nivells de detall
   terra.py           La Terra: el·lipsoide amb textura, dia i nit i ombra de la Lluna
-  astres.py, sol.py  El Sol, el halo, la Lluna i la llum de l'escena
+  astres.py          El Sol, el halo i la Lluna
   cel.py             El cel per dispersió atmosfèrica
   mosaic.py          Fotografia aèria per teselles
   detall.py          Detall segons la vista (relleu, edificis i alçàries en segon pla)
@@ -205,8 +204,8 @@ basecode/          Codi base de l'assignatura i els objectes gràfics propis
   vegetacio.py       Vegetació mesurada pel LiDAR (geometry shader)
   ombres_relleu.py   Ombres del relleu i dels edificis (shadow mapping)
   mapes.py           Mapes de l'eclipsi
-  camera_exploracio.py, control_ratoli.py, camera_orbital.py, paret_cub.py   Càmera i navegació
-  programes.py       Carrega shaders amb opcions (#define) i fitxers compartits (#include)
+  camera_exploracio.py, control_ratoli.py, paret_cub.py   Càmera i navegació
+  programes.py       Carrega shaders amb geometry shader i fitxers compartits (#include)
   shaders/           Shaders GLSL 3.30
 dades/             Lectura de dades i càlculs, sense OpenGL
   efemerides.py, eclipsis.py, model_eclipsi.py   Posicions dels astres i model de l'eclipsi
@@ -218,7 +217,7 @@ dades/             Lectura de dades i càlculs, sense OpenGL
   teselles.py, noms.py                            Fotografia aèria i noms de lloc
   visibilitat.py                                  Càlcul dels mapes (horitzó cap al Sol per a cada punt)
   feines.py                                       Feines en segon pla (fils i processos)
-scripts/           Preparació de dades, descàrregues, proves i validacions
+scripts/           Preparació i descàrrega de dades i validacions del model
 data/              Dades (veure la secció 5)
 ```
 
@@ -246,7 +245,7 @@ dibuix no s'aturi. Només el fil principal crea els objectes OpenGL.
 | `efemerides/` | Posicions del Sol i la Lluna (JPL Horizons) per als tres eclipsis | Sí |
 | `nasa/` | Resultats del calculador de la NASA, per a la comparació | Sí |
 | `textures/` | La Terra, la Lluna i les façanes | Sí; la Lluna en alta resolució, no |
-| `edificis/`, `alcaries/`, `lidar/` | Catastro i alçàries LiDAR | No: es baixen sols |
+| `edificis/`, `alcaries/` | Catastro i alçàries LiDAR | No: es baixen sols |
 | `cache/` | Fitxers que genera el programa (terreny, teselles i mapes) | No: es pot esborrar sense perill |
 
 Com a molt es guarden 6 llocs nous al disc, i s'esborren primer els que fa més temps que no es fan servir.
@@ -261,35 +260,14 @@ Tots s'executen des de l'arrel del repositori, amb l'entorn `egra` activat.
 **Preparació i descàrrega de dades:**
 
 - `preparar_dades.py`: prepara els fitxers auxiliars del terreny.
-- `descarregar_mdt.py`, `descarregar_efemerides.py`, `descarregar_textures.py`, `descarregar_textures_facanes.py`,
-  `descarregar_edificis.py` i `descarregar_lidar.py`: baixen el relleu, les efemèrides, les textures, els edificis
-  i el LiDAR.
+- `descarregar_mdt.py`, `descarregar_efemerides.py`, `descarregar_textures.py`, `descarregar_textures_facanes.py` i
+  `descarregar_edificis.py`: baixen el relleu, les efemèrides, les textures i els edificis.
 - `preparar_visibilitat.py`: calcula d'entrada el mapa de tota la península per a un eclipsi.
 - `preparar_noms_mapa.py`: prepara els noms de lloc que es mostren sobre el mapa.
 
 **Validacions del model**, sense finestra:
 
-- `validar_model.py`, `comparar_nasa.py`, `validar_ombra.py`: hores i ombra contra el CNIG i la NASA.
-- `validar_visibilitat.py`, `validar_temps_visibilitat.py`: càlcul dels mapes contra un raig exacte.
-- `validar_alcaries.py`: altures dels edificis estimades contra les mesurades.
-
-**Proves del programa** (`prova_*.py`, i també `validar_horitzo.py`, `validar_ombres_relleu.py` i
-`validar_edificis.py`): obren el programa amb la finestra amagada, simulen el teclat i el ratolí i comproven el
-resultat.
-
-- **Navegació i controls:** `prova_navegacio.py`, `prova_controls.py`.
-- **Eclipsis i mapes:** `prova_eclipsis.py`, `prova_mapes.py`, `prova_consulta.py`.
-- **Relleu i ombres:** `validar_horitzo.py`, `validar_ombres_relleu.py`.
-- **Edificis:** `validar_edificis.py`, `prova_obstacles.py`.
-- **Cel i vegetació:** `prova_cel.py`, `prova_vegetacio.py`.
-
-Algunes proves preparen llocs nous i poden esborrar-ne d'antics del disc.
-
-**Captures i estudis:**
-
-- `captura*.py`: captures i temps per fotograma.
-- `estudi_instancing.py`, `estudi_vegetacio*.py`: comparació entre *geometry shader* i *instancing*.
-- `exercici_fotograma.py`: segueix un vèrtex del terreny fins al píxel de la pantalla.
+- `validar_model.py`, `comparar_nasa.py`, `validar_ombra.py`: hores i ombra contra el CNIG i la NASA (secció 3).
 
 ---
 

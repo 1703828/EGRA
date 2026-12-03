@@ -21,12 +21,7 @@ from scipy import ndimage
 
 DIR_DADES = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'data')  # data/ es a l'arrel del projecte
 DIR_MDT = os.path.join(DIR_DADES, 'mdt')       # MDT descarregats (scripts/descarregar_mdt.py)
-# Proves (scripts/auditar_edificis.py): amb la variable d'entorn EGRA_CACHE_PROVES=<carpeta>, tot el que el programa
-# baixa o genera per als llocs (relleu de 5 m, edificis, ZIP del Catastro, alcaries i caches) va a aquella carpeta:
-# els llocs de l'usuari no es toquen. Els processos fills (dades/feines.py) hereten la variable. Sense: data/.
-CACHE_PROVES = os.environ.get('EGRA_CACHE_PROVES') or None
-DIR_GENERATS = CACHE_PROVES or DIR_DADES
-DIR_CACHE = os.path.join(DIR_GENERATS, 'cache')   # fitxers generats (no es versionen)
+DIR_CACHE = os.path.join(DIR_DADES, 'cache')   # fitxers generats (no es versionen)
 # terrenys del selector: (nom al panell, fitxer, es zona de detall). Asturies i Luarca es van retirar el 20/11/2026
 # (tasca 4.2; el programa no els feia servir)
 TERRENYS = [
@@ -48,7 +43,7 @@ MAX_VERTEXS_LLOC = 512          # als llocs de 6 x 6 km (dades/llocs.py): 10 m e
 
 
 def vertexs_maxims(cami):
-    """Vertexs maxims per costat de la graella del terreny d'un MDT. Ho fan servir el dibuix (basecode/terrain.py) i la
+    """Vertexs maxims per costat de la graella del terreny d'un MDT. Ho fan servir el dibuix (grafics/terrain.py) i la
     malla dels edificis (dades/edificis.py): han de coincidir, perque la memoria cau dels derivats en depen."""
     return MAX_VERTEXS_LLOC if os.path.basename(os.path.dirname(os.path.abspath(cami))) == 'llocs' else MAX_VERTEXS
 

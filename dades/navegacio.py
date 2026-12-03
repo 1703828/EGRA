@@ -13,7 +13,7 @@ Com es calcula (cub_navegacio):
      d'exploracio: distancia al centre d = R / sin(0,45 * fov), marge = d - R.
      Al voltant de la Terra es deixen, a mes, ESPAI_TERRA_KM lliures en tots els sentits: si no, en un eclipsi
      en que el Sol queda tot cap a un costat (el del 2027, al mati) la Terra quedava a ~3,5 milions de km d'una
-     paret i, a tot l'entorn de la Terra, es veia l'avis de la paret (basecode/paret_cub.py) sense acostar-s'hi.
+     paret i, a tot l'entorn de la Terra, es veia l'avis de la paret (grafics/paret_cub.py) sense acostar-s'hi.
   3. Les dimensions mes curtes s'amplien simetricament fins a la mes llarga: un cub.
 El cub es calcula un sol cop i no canvia durant la sessio.
 

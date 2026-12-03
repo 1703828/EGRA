@@ -1,7 +1,7 @@
 """
 Interficie del programa (slimgui): dos panells ("Eclipsi" a l'esquerra i "Camera" a la dreta) i la barra de temps.
 
-GraphicsEngineBase (basecode/engine.py) obre la finestra "Opcions" a cada fotograma i crida
+GraphicsEngineBase (grafics/engine.py) obre la finestra "Opcions" a cada fotograma i crida
 GraphicsEngine.build_ui(), que crida build_ui(app) d'aquest fitxer. imgui es una interficie
 "immediata": es torna a dibuixar sencera a cada fotograma a partir de les variables del programa.
 
@@ -22,8 +22,8 @@ import glm
 import numpy as np
 from slimgui import imgui
 
-from basecode import mapes as M
-from basecode.detall import ALCADA_DETALL_KM
+from grafics import mapes as M
+from grafics.detall import ALCADA_DETALL_KM
 from dades import eclipse_data, eclipsis, geodesia, noms
 from dades.observador import UBICACIONS
 
@@ -243,7 +243,7 @@ def llegenda_columnes(entrades, columnes=2):
 
 
 def panell_mapa(app):
-    """Quin mapa (basecode/mapes.py), el seu mode, la llegenda (llindars fixos: no canvien amb el zoom) i d'on surten
+    """Quin mapa (grafics/mapes.py), el seu mode, la llegenda (llindars fixos: no canvien amb el zoom) i d'on surten
     les dades que es veuen. (Els limits de la totalitat del CNIG ja no hi son, 19/11/2026: el mapa "Ombra de la
     Lluna" ja mostra la franja de la fase central.)"""
     m = app.mapes
@@ -353,8 +353,8 @@ def nom_proper(lat, lon):
 
 def descarregues(app):
     """Que es fa en segon pla ara mateix: [(text, fraccio)], una entrada per feina, a partir de les feines reals:
-    basecode/detall.py (relleu de 5 m, edificis, altures LiDAR), basecode/mosaic.py (teselles de foto que s'estan
-    baixant de la xarxa), basecode/mapes.py, basecode/vegetacio.py i la consulta del nom del lloc. "Descarregant" vol
+    grafics/detall.py (relleu de 5 m, edificis, altures LiDAR), grafics/mosaic.py (teselles de foto que s'estan
+    baixant de la xarxa), grafics/mapes.py, grafics/vegetacio.py i la consulta del nom del lloc. "Descarregant" vol
     dir que la feina baixa dades d'un servei (IGN, Catastro, PNOA...); "Preparant" o "Calculant", que treballa amb
     dades del disc. fraccio (0..1) es el progres real quan se sap: teselles del lot de fotografies, o el "2/5" o
     "3 de 8" que la feina escriu al seu estat (fraccio_feina); si la feina no en dona, None (barra indeterminada)."""
@@ -404,12 +404,12 @@ def fraccio_feina(f):
 
 def motiu_sense_edificis(app):
     """Per que no es veuen edificis al punt de detall (el que mira la camera), o '' si n'hi ha o s'estan preparant.
-    Surt de l'estat de basecode/detall.py: descarrega fallada (no es torna a provar sola en aquesta sessio), zona sense
+    Surt de l'estat de grafics/detall.py: descarrega fallada (no es torna a provar sola en aquesta sessio), zona sense
     Catastro estatal, camera massa amunt (el detall es prepara a menys de 15 km), mar, o l'opcio desactivada."""
     e = app.detall.estat
     text = e.get('edificis', '')
     terreny = e.get('terreny', '')
-    if app.camera.alcada_sobre_terra() > ALCADA_DETALL_KM:     # basecode/detall.py: per sobre no es prepara res
+    if app.camera.alcada_sobre_terra() > ALCADA_DETALL_KM:     # grafics/detall.py: per sobre no es prepara res
         return f'la camera es massa amunt (es carreguen a menys de {ALCADA_DETALL_KM:.0f} km del terra)'
     if any(text.startswith(p) for p in ('estimades', 'mesurades', 'preparant', 'llegint')) and \
             app.edificis is not None and app.edificis.visible:
@@ -436,14 +436,14 @@ def panell_descarregues(app):
         imgui.text_colored(COLOR_AVIS, sense_accents(f'Sense edificis aqui: {motiu}'))
         if app.detall.fallades and imgui.button('Tornar a provar', amplada_completa()):
             app.detall.fallades.clear()
-    motiu = app.vegetacio.motiu()          # basecode/vegetacio.py: preparant-se, sense LiDAR, massa lluny...
+    motiu = app.vegetacio.motiu()          # grafics/vegetacio.py: preparant-se, sense LiDAR, massa lluny...
     if motiu:
         imgui.text_colored(COLOR_AVIS, sense_accents(f'Sense vegetacio aqui: {motiu}'))
     imgui.text(f'FPS: {app.fps:.0f}' + ('  (en repos: no canvia res)' if app.en_repos else ''))
 
 
 def panell_tecles(app):
-    """Els controls de la camera (una sola vista: main.py, teclat i render; basecode/camera_exploracio.py)."""
+    """Els controls de la camera (una sola vista: main.py, teclat i render; grafics/camera_exploracio.py)."""
     linies = ['W A S D: moure la camera', 'E / Q: pujar / baixar', 'Ctrl + W A S D E Q: mes rapid',
               'Fletxes: girar la mirada', 'Arrossegar: moure el terra',
               'Majuscules + arrossegar: girar al voltant del centre de la pantalla',
